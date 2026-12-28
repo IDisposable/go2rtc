@@ -113,7 +113,8 @@ func TestLight(t *testing.T) {
 		{"HL_BC", `{"floodlightInfo":{"brightness":"1"}}`, `{"brightness":1}`, 10788},
 		{"HL_BC", `{"floodlightInfo":{"brightness":"0"}}`, `{}`, 10788},
 		{"HL_BC", `{"floodlightInfo":{"brightness":"256"}}`, `{}`, 10788},
-		{"HL_CAM4", `{"whiteLightInfo":{"realSwitch":2,"brightness":50}}`, `{"on":false,"brightness":50}`, 10820},
+		{"HL_CAM4", `{"whiteLightInfo":{"realSwitch":2,"brightness":100}}`, `{"on":false,"brightness":39}`, 10820},
+		{"HL_CAM4", `{"whiteLightInfo":{"realSwitch":1,"brightness":255}}`, `{"on":true,"brightness":100}`, 10820},
 		{"HL_BC", `{}`, `{}`, 10788},
 	} {
 		got, code, err := read(tt.model, tt.reply)
