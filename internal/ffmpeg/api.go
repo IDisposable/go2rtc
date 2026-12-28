@@ -8,6 +8,11 @@ import (
 	"github.com/AlexxIT/go2rtc/internal/streams"
 )
 
+// validInput checks the input alone, for its own scheme, and as an FFmpeg source.
+func validInput(s string) bool {
+	return streams.Validate(s) == nil && streams.Validate("ffmpeg:"+s) == nil
+}
+
 func apiFFmpeg(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
 		http.Error(w, "", http.StatusMethodNotAllowed)
@@ -24,11 +29,11 @@ func apiFFmpeg(w http.ResponseWriter, r *http.Request) {
 
 	var src string
 	if s := query.Get("file"); s != "" {
-		if streams.Validate(s) == nil {
+		if validInput(s) {
 			src = "ffmpeg:" + s + "#audio=auto#input=file"
 		}
 	} else if s = query.Get("live"); s != "" {
-		if streams.Validate(s) == nil {
+		if validInput(s) {
 			src = "ffmpeg:" + s + "#audio=auto"
 		}
 	} else if s = query.Get("text"); s != "" {

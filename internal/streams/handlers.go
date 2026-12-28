@@ -136,5 +136,15 @@ func Validate(source string) error {
 	if sanitize.MatchString(source) {
 		return errors.New("streams: source with spaces may be insecure")
 	}
+	if strings.HasPrefix(source, "ffmpeg:") {
+		// quotes can split one param into several FFmpeg arguments
+		if strings.ContainsAny(source, "\"'") {
+			return errors.New("streams: ffmpeg source with quotes may be insecure")
+		}
+		_, params, _ := strings.Cut(source, "#")
+		if ParseQuery(params)["raw"] != nil {
+			return errors.New("streams: ffmpeg source with raw param may be insecure")
+		}
+	}
 	return nil
 }
