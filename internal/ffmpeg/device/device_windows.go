@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"os/exec"
 	"regexp"
+	"strings"
 
 	"github.com/AlexxIT/go2rtc/internal/api"
 	"github.com/AlexxIT/go2rtc/pkg/core"
@@ -44,6 +45,11 @@ func queryToInput(query url.Values) string {
 				input += " -" + key + " " + value[0]
 			}
 		}
+	}
+
+	// names can have spaces and apostrophes, but not the quote around them
+	if strings.Contains(video+audio, `"`) {
+		return ""
 	}
 
 	if video != "" {

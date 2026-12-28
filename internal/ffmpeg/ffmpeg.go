@@ -156,6 +156,10 @@ func newProducer(source string) (core.Producer, error) {
 		return nil, errors.New("ffmpeg: RTSP server is not available")
 	}
 
+	if args.Input == "" {
+		return nil, errors.New("ffmpeg: input is not valid")
+	}
+
 	// Auto selection opens the actual FFmpeg producer once the output
 	// codec is known. Its rewritten URL selects the input transport.
 	if slices.Contains(args.Codecs, "auto") {

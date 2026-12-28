@@ -3,6 +3,7 @@ package streams
 import (
 	"encoding/json"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 
@@ -93,6 +94,21 @@ func (s *Stream) SetSource(source string) {
 	for _, prod := range s.producers {
 		prod.SetSource(source)
 	}
+}
+
+// validateInput checks a source for the templates that it goes into. The
+// config can have a template with raw params or an insecure scheme, so the
+// complete result is not checked.
+func (s *Stream) validateInput(source string) error {
+	for _, prod := range s.getProducers() {
+		scheme, _, _ := strings.Cut(prod.template, ":")
+		if scheme == "ffmpeg" || insecure[scheme] {
+			if err := Validate("ffmpeg:" + source); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 func (s *Stream) RemoveConsumer(cons core.Consumer) {

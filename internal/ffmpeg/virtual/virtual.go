@@ -3,12 +3,23 @@ package virtual
 import (
 	"net/url"
 	"strings"
+
+	"github.com/AlexxIT/go2rtc/pkg/shell"
 )
 
 func GetInput(src string) string {
 	query, err := url.ParseQuery(src)
 	if err != nil {
 		return ""
+	}
+
+	// decoded values can have spaces and quotes that the source did not show
+	for _, values := range query {
+		for _, value := range values {
+			if value != "" && !shell.IsWord(value) {
+				return ""
+			}
+		}
 	}
 
 	input := "-re"

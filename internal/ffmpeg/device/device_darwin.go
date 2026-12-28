@@ -10,6 +10,7 @@ import (
 
 	"github.com/AlexxIT/go2rtc/internal/api"
 	"github.com/AlexxIT/go2rtc/pkg/core"
+	"github.com/AlexxIT/go2rtc/pkg/shell"
 )
 
 func queryToInput(query url.Values) string {
@@ -25,6 +26,9 @@ func queryToInput(query url.Values) string {
 
 	if video != "" {
 		if isDeviceID(video) {
+			if !shell.IsWord(video) {
+				return ""
+			}
 			input += " -video_device_id " + video
 			video = ""
 		} else {
@@ -43,11 +47,19 @@ func queryToInput(query url.Values) string {
 
 	if audio != "" {
 		if isDeviceID(audio) {
+			if !shell.IsWord(audio) {
+				return ""
+			}
 			input += " -audio_device_id " + audio
 			audio = ""
 		} else {
 			audio = indexToItem(audios, audio)
 		}
+	}
+
+	// names can have spaces and apostrophes, but not the quote around them
+	if strings.Contains(video+audio, `"`) {
+		return ""
 	}
 
 	return input + ` -i "` + video + `:` + audio + `"`

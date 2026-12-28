@@ -37,6 +37,11 @@ func QuoteSplit(s string) []string {
 	return a
 }
 
+// IsWord reports whether s is safe as one argument without quotes around it.
+func IsWord(s string) bool {
+	return s != "" && !strings.ContainsAny(s, "\t\n\r \"'")
+}
+
 func WaitForSignal() {
 	sigs := make(chan os.Signal, 1)
 	signal.Notify(sigs, syscall.SIGINT, syscall.SIGTERM)

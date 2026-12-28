@@ -30,3 +30,44 @@ func TestNewStreamAcceptsRawFromConfig(t *testing.T) {
 		t.Errorf("sources = %q", got)
 	}
 }
+
+func TestPatchTemplate(t *testing.T) {
+	const (
+		clean = "rtsp://example.com/live"
+		raw   = "rtsp://example.com/live#raw=-y"
+		quote = `rtsp://example.com/live#x="-y""/tmp/x.nut"`
+	)
+	tests := []struct {
+		template, source string
+		valid            bool
+	}{
+		{"ffmpeg:{input}#video=copy", clean, true},
+		{"ffmpeg:{input}#video=copy", raw, false},
+		{"ffmpeg:{input}#video=copy", quote, false},
+		{"ffmpeg:{input}#raw=-vf transpose=1", clean, true},
+		{"insecure:cmd -i {input} -y", clean, true},
+		{"insecure:cmd -i {input} -y", quote, false},
+		{"{input}#backchannel=0", quote, true}, // not in a command
+		{"rtsp://example.com/old", quote, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.template+" "+tt.source, func(t *testing.T) {
+			resetTestStreams(t)
+			HandleFunc("rtsp", nil)
+			MarkInsecure("insecure")
+			t.Cleanup(func() { delete(insecure, "insecure") })
+
+			stream := NewStream(tt.template)
+			streams["camera"] = stream
+			before := stream.Sources()[0]
+
+			_, err := Patch("camera", tt.source)
+			if (err == nil) != tt.valid {
+				t.Fatalf("Patch: %v, want valid %v", err, tt.valid)
+			}
+			if after := stream.Sources()[0]; (after != before) != tt.valid {
+				t.Errorf("source = %s", after)
+			}
+		})
+	}
+}

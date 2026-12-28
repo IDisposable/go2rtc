@@ -74,6 +74,9 @@ func New(name string, sources ...string) (*Stream, error) {
 func Patch(name string, source string) (*Stream, error) {
 	stream, update, err := patchStream(name, source)
 	if update {
+		if err = stream.validateInput(source); err != nil {
+			return nil, err
+		}
 		// Do not hold streamsMu while acquiring stream or producer locks.
 		stream.SetSource(source)
 	}

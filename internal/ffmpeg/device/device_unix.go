@@ -11,10 +11,16 @@ import (
 
 	"github.com/AlexxIT/go2rtc/internal/api"
 	"github.com/AlexxIT/go2rtc/pkg/core"
+	"github.com/AlexxIT/go2rtc/pkg/shell"
 )
 
 func queryToInput(query url.Values) string {
 	if video := query.Get("video"); video != "" {
+		video = indexToItem(videos, video)
+		if !shell.IsWord(video) {
+			return ""
+		}
+
 		// https://ffmpeg.org/ffmpeg-devices.html#video4linux2_002c-v4l2
 		input := "-f v4l2"
 
@@ -27,10 +33,15 @@ func queryToInput(query url.Values) string {
 			}
 		}
 
-		return input + " -i " + indexToItem(videos, video)
+		return input + " -i " + video
 	}
 
 	if audio := query.Get("audio"); audio != "" {
+		audio = indexToItem(audios, audio)
+		if !shell.IsWord(audio) {
+			return ""
+		}
+
 		// https://trac.ffmpeg.org/wiki/Capture/ALSA
 		input := "-f alsa"
 
@@ -41,7 +52,7 @@ func queryToInput(query url.Values) string {
 			}
 		}
 
-		return input + " -i " + indexToItem(audios, audio)
+		return input + " -i " + audio
 	}
 
 	return ""

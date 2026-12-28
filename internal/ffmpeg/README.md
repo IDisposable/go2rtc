@@ -57,7 +57,7 @@ ffmpeg:
     - This will greatly increase the CPU of the server, even with hardware acceleration
 - You can use `timeout` param to set RTSP input timeout in seconds (ex. `#timeout=10`)
 - You can use `raw` param for any additional FFmpeg arguments (ex. `#raw=-vf transpose=1`)
-  - Only for sources from the config. The API refuses an FFmpeg source with `raw` or with quotes
+  - Only for sources from the config. The API refuses `raw` and quotes in an FFmpeg source, and in a source for an `{input}` template
 - You can use `input` param to override default input template (ex. `#input=rtsp/udp` will change RTSP transport from TCP to UDP+TCP)
     - You can use raw input value (ex. `#input=-timeout {timeout} -i {input}`)
     - You can add your own input templates

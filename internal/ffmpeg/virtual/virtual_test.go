@@ -51,3 +51,17 @@ func TestTTSVoiceValidation(t *testing.T) {
 		t.Fatalf("text not escaped correctly: %q", got)
 	}
 }
+
+func TestGetInputRefusesArguments(t *testing.T) {
+	for _, src := range []string{
+		"video=testsrc&format=gray%20-y%20/tmp/x.nut",
+		"video=testsrc&size=1x1+-y",
+		"video=testsrc&rate=1%09-y",
+		"video=%22-y%22%22/tmp/x.nut%22",
+		"video=testsrc&video=testsrc%20-y",
+	} {
+		if input := GetInput(src); input != "" {
+			t.Errorf("GetInput(%s) = %s", src, input)
+		}
+	}
+}

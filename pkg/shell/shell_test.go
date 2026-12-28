@@ -19,3 +19,19 @@ print("time", time.time())'
 		t.Fatalf("QuoteSplit(s) = %v, want %v", got, want)
 	}
 }
+
+func TestIsWord(t *testing.T) {
+	for s, want := range map[string]bool{
+		"/dev/video0": true,
+		"1280x720":    true,
+		"":            false,
+		"a b":         false,
+		"a\tb":        false,
+		`"a""b"`:      false,
+		"'a'":         false,
+	} {
+		if got := IsWord(s); got != want {
+			t.Errorf("IsWord(%q) = %v, want %v", s, got, want)
+		}
+	}
+}
