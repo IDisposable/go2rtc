@@ -40,6 +40,7 @@ func Init() {
 	defaults["global"] += " -v " + cfg.Log.Level
 
 	streams.HandleFunc("ffmpeg", newProducer)
+	streams.ValidateFunc("ffmpeg", validateSource)
 
 	api.HandleFunc("api/ffmpeg", apiFFmpeg)
 

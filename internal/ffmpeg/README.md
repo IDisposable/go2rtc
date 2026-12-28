@@ -57,13 +57,24 @@ ffmpeg:
     - This will greatly increase the CPU of the server, even with hardware acceleration
 - You can use `timeout` param to set RTSP input timeout in seconds (ex. `#timeout=10`)
 - You can use `raw` param for any additional FFmpeg arguments (ex. `#raw=-vf transpose=1`)
-  - Only for sources from the config. The API refuses `raw` and quotes in an FFmpeg source, and in a source for an `{input}` template
 - You can use `input` param to override default input template (ex. `#input=rtsp/udp` will change RTSP transport from TCP to UDP+TCP)
     - You can use raw input value (ex. `#input=-timeout {timeout} -i {input}`)
     - You can add your own input templates
 - You can use `output` param to override the default output template (see [Output formats](#output-formats))
 
 For `input`, `output`, `raw` and `drawtext` params, templates with the corresponding prefix (ex. `output/myoutput`) take precedence over unprefixed templates. Existing unprefixed template names are still supported.
+
+### Sources from the API
+
+These limits also apply to a source for an `{input}` template. Sources from the config have no limits.
+
+| Part of the source | Permitted |
+|---|---|
+| `video`, `audio` | `copy`, `auto` or a template name |
+| `raw`, `input`, `output` | A template name |
+| `width`, `height`, `drawtext` | No `,` `;` `[` `]` or `\` |
+| Values in `virtual?` | Letters, digits and `_` `.` `/` `@` `-` |
+| All parts | No spaces or quotes |
 
 Read more about [hardware acceleration](hardware/README.md).
 

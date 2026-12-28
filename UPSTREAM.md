@@ -18,7 +18,7 @@ These changes are in `edge` and not in upstream `master`.
 | Patch YAML lists without indent and `streams: {}` | `5c6294f8`, `yaml` | Saving a stream failed on these configs | Stays on yaml v3. Accepts numeric keys and `<<` merge keys. |
 | IPv6 host without brackets in an RTSP URL | `32aff4da`, `dev-1.11.0`, [#2328](https://github.com/AlexxIT/go2rtc/pull/2328) | The URL lost its login or got a wrong host | An IPv4-mapped address becomes IPv4. Also fixes `rtsp://fd00::12`. |
 | CORS preflight with a login | `812fa91d`, `dev-1.11.0`, [#2223](https://github.com/AlexxIT/go2rtc/pull/2223) | Cross-origin calls got 401 | Written again. Only a real preflight skips the login. |
-| Block `#raw=` and quotes in FFmpeg sources from the API | `def1d26a`, `dev-1.11.0` | Stops FFmpeg argument injection. docker-wyze-bridge does not use them. | Quotes stay valid in other sources. Also covers `/api/ffmpeg`, `{input}` templates, and percent codes in `device?` and `virtual?`. |
+| Limit FFmpeg sources from the API | `def1d26a`, `dev-1.11.0` | Stops FFmpeg argument injection | Permits `raw` with a template name. Also limits the other params, `virtual?`, `device?`, `{input}` templates and `/api/ffmpeg`. Quotes stay valid in other sources. |
 
 ## Merged from open upstream PRs
 
@@ -50,13 +50,6 @@ These PRs are open upstream. They are in `edge` because they add or fix Wyze mod
 | HomeKit Secure Video | `ab27a042` and later, `dev-1.11.0` | Skip | Large. Upstream did not finish the review. |
 | WebCodecs and WebP output | `262a571a`, `ea03aa83`, `dev-1.11.0` | Skip | Large. Not needed for Wyze cameras. |
 | Web UI redesign and system info | `fe573690`, `0b80fa53` and later, `dev-1.11.0` | Skip | Large. Not needed for Wyze cameras. |
-
-## Open gaps
-
-| Gap | Where | Status |
-|---|---|---|
-| An FFmpeg source from the API can still pass one unknown value as an FFmpeg argument. `#output=`, `#video=` or `#audio=` with a file path adds an output file. | `edge` and upstream `def1d26a` | Not fixed. A list of permitted template names closes it, but refuses custom values. |
-| `ffmpeg:virtual?` from the API takes any FFmpeg filter in `video` and `format`. A filter such as `metadata=print:file=` writes a file. | `edge` and upstream | Not fixed. A list of permitted video sources and pixel formats closes it. |
 
 ## Only in edge
 

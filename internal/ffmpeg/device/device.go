@@ -50,7 +50,7 @@ func apiDevices(w http.ResponseWriter, r *http.Request) {
 }
 
 func indexToItem(items []string, index string) string {
-	if i, err := strconv.Atoi(index); err == nil && i < len(items) {
+	if i, err := strconv.Atoi(index); err == nil && i >= 0 && i < len(items) {
 		return items[i]
 	}
 	return index

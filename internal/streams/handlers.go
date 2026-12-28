@@ -124,6 +124,13 @@ func MarkInsecure(scheme string) {
 	insecure[scheme] = true
 }
 
+var validators = map[string]func(source string) error{}
+
+// ValidateFunc adds a check for the sources of a scheme that Validate gets.
+func ValidateFunc(scheme string, f func(source string) error) {
+	validators[scheme] = f
+}
+
 var sanitize = regexp.MustCompile(`\s`)
 
 func Validate(source string) error {
@@ -141,10 +148,10 @@ func Validate(source string) error {
 		if strings.ContainsAny(source, "\"'") {
 			return errors.New("streams: ffmpeg source with quotes may be insecure")
 		}
-		_, params, _ := strings.Cut(source, "#")
-		if ParseQuery(params)["raw"] != nil {
-			return errors.New("streams: ffmpeg source with raw param may be insecure")
-		}
+	}
+	scheme, _, _ := strings.Cut(source, ":")
+	if validate := validators[scheme]; validate != nil {
+		return validate(source)
 	}
 	return nil
 }

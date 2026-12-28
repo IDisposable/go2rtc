@@ -1,6 +1,10 @@
 package streams
 
-import "testing"
+import (
+	"errors"
+	"strings"
+	"testing"
+)
 
 func TestValidateFFmpeg(t *testing.T) {
 	tests := []struct {
@@ -10,8 +14,6 @@ func TestValidateFFmpeg(t *testing.T) {
 		{`ffmpeg:rtsp://example.com/live#video=h264#input=rtsp/udp`, true},
 		{`ffmpeg:camera#audio=opus#query=log_level=debug`, true},
 		{`ffmpeg:/tmp/speak.wav#audio=pcml/16000#input=file`, true},
-		{`ffmpeg:camera#raw=-y`, false},
-		{`ffmpeg:camera#video=copy#raw`, false},
 		{`ffmpeg:camera#video="-i""file:///etc/hostname"`, false},
 		{`ffmpeg:camera#output='-y''/tmp/out.nut'`, false},
 		{`ffmpeg:"a.mp4""-y"`, false},
@@ -34,7 +36,7 @@ func TestNewStreamAcceptsRawFromConfig(t *testing.T) {
 func TestPatchTemplate(t *testing.T) {
 	const (
 		clean = "rtsp://example.com/live"
-		raw   = "rtsp://example.com/live#raw=-y"
+		bad   = "rtsp://example.com/live#bad"
 		quote = `rtsp://example.com/live#x="-y""/tmp/x.nut"`
 	)
 	tests := []struct {
@@ -42,7 +44,7 @@ func TestPatchTemplate(t *testing.T) {
 		valid            bool
 	}{
 		{"ffmpeg:{input}#video=copy", clean, true},
-		{"ffmpeg:{input}#video=copy", raw, false},
+		{"ffmpeg:{input}#video=copy", bad, false},
 		{"ffmpeg:{input}#video=copy", quote, false},
 		{"ffmpeg:{input}#raw=-vf transpose=1", clean, true},
 		{"insecure:cmd -i {input} -y", clean, true},
@@ -55,7 +57,16 @@ func TestPatchTemplate(t *testing.T) {
 			resetTestStreams(t)
 			HandleFunc("rtsp", nil)
 			MarkInsecure("insecure")
-			t.Cleanup(func() { delete(insecure, "insecure") })
+			ValidateFunc("ffmpeg", func(source string) error {
+				if strings.HasSuffix(source, "#bad") {
+					return errors.New("bad")
+				}
+				return nil
+			})
+			t.Cleanup(func() {
+				delete(insecure, "insecure")
+				delete(validators, "ffmpeg")
+			})
 
 			stream := NewStream(tt.template)
 			streams["camera"] = stream

@@ -41,6 +41,15 @@ func TestGetInputNames(t *testing.T) {
 	}
 }
 
+func TestIndexToItem(t *testing.T) {
+	items := []string{"a", "b"}
+	for index, want := range map[string]string{"1": "b", "2": "2", "-1": "-1", "name": "name"} {
+		if got := indexToItem(items, index); got != want {
+			t.Errorf("indexToItem(%s) = %s, want %s", index, got, want)
+		}
+	}
+}
+
 func TestGetInputEmptyOption(t *testing.T) {
 	input := GetInput("video=/dev/video9&framerate=&video_size=1280x720")
 	if strings.Contains(input, "framerate") || !strings.Contains(input, "-video_size 1280x720 -i ") {
