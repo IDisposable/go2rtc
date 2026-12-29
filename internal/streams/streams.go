@@ -177,7 +177,8 @@ func Delete(name string) {
 }
 
 // replaceLocked puts stream under name, or removes the name when stream is
-// nil. A stream that has no name left stops lingering. Caller holds streamsMu.
+// nil. A stream that has no name left stops lingering, and its consumers are
+// disconnected if the name was removed. Caller holds streamsMu.
 func replaceLocked(name string, stream *Stream) {
 	old := streams[name]
 
@@ -196,7 +197,12 @@ func replaceLocked(name string, stream *Stream) {
 		}
 	}
 	// A producer lock can be held for as long as a dial.
-	go old.retire()
+	go func() {
+		if stream == nil {
+			old.disconnect()
+		}
+		old.retire()
+	}()
 }
 
 func GetAllNames() []string {

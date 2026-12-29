@@ -107,7 +107,7 @@ func apiWS(w http.ResponseWriter, r *http.Request) {
 
 	ws.MaxMessageBytes = 1 << 20
 
-	tr := &Transport{Request: r}
+	tr := &Transport{Request: r, hangup: ws.Close}
 	tr.OnWrite(func(msg any) error {
 		_ = ws.SetWriteDeadline(time.Now().Add(time.Second * 5))
 
@@ -155,6 +155,7 @@ type Transport struct {
 	mx     sync.Mutex
 	wrmx   sync.Mutex
 
+	hangup   func() error
 	onChange func()
 	onWrite  func(msg any) error
 	onClose  []func()
@@ -216,6 +217,12 @@ func (t *Transport) Writer() io.Writer {
 
 type writer struct {
 	t *Transport
+}
+
+// Close closes the socket: a player whose consumer was stopped has to connect
+// again.
+func (w *writer) Close() error {
+	return w.t.hangup()
 }
 
 func (w *writer) Write(p []byte) (n int, err error) {

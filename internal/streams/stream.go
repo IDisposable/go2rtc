@@ -16,6 +16,7 @@ type Stream struct {
 	mu        sync.Mutex
 	pending   atomic.Int32
 	retired   atomic.Bool // no longer registered, so it does not linger
+	deleted   atomic.Bool // takes no new consumer; written with mu held
 }
 
 func NewStream(source any) *Stream {
@@ -142,6 +143,20 @@ func (s *Stream) RemoveProducer(prod core.Producer) {
 		}
 	}
 	s.mu.Unlock()
+}
+
+// disconnect stops every consumer and refuses new ones. A consumer that is
+// still negotiating gets errDeleted.
+func (s *Stream) disconnect() {
+	s.mu.Lock()
+	s.deleted.Store(true)
+	consumers := s.consumers
+	s.consumers = nil
+	s.mu.Unlock()
+
+	for _, cons := range consumers {
+		_ = cons.Stop()
+	}
 }
 
 // retire stops the producers that only linger. Producers with consumers go on

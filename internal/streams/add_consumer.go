@@ -10,6 +10,8 @@ import (
 	"github.com/AlexxIT/go2rtc/pkg/transcode"
 )
 
+var errDeleted = errors.New("streams: stream deleted")
+
 func (s *Stream) AddConsumer(cons core.Consumer) (err error) {
 	defer s.stopProducers()
 	return s.addConsumer(cons, cons.GetMedias(), true, nil)
@@ -32,6 +34,10 @@ func (s *Stream) AddConsumerForProducer(cons core.Consumer, skip []string) error
 }
 
 func (s *Stream) addConsumer(cons core.Consumer, consMedias []*core.Media, isNew bool, skip []string) (err error) {
+	if s.deleted.Load() {
+		return errDeleted // do not dial the source
+	}
+
 	// support for multiple simultaneous pending from different consumers
 	consN := s.pending.Add(1) - 1
 	defer s.pending.Add(-1)
@@ -141,8 +147,16 @@ func (s *Stream) addConsumer(cons core.Consumer, consMedias []*core.Media, isNew
 
 	if isNew {
 		s.mu.Lock()
-		s.consumers = append(s.consumers, cons)
+		deleted := s.deleted.Load()
+		if !deleted {
+			s.consumers = append(s.consumers, cons)
+		}
 		s.mu.Unlock()
+
+		if deleted {
+			_ = cons.Stop()
+			return errDeleted
+		}
 	}
 
 	// there may be duplicates, but that's not a problem

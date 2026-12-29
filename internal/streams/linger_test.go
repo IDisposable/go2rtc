@@ -220,7 +220,8 @@ func TestLingerEndsWithStream(t *testing.T) {
 					t.Fatal("producer lingers without a stream")
 				}
 
-				// A viewer keeps its producer, which then does not linger.
+				// A viewer without a consumer keeps its producer, which then
+				// does not linger.
 				streams["camera"] = s
 				s.retired.Store(false)
 				p.mu.Lock()
