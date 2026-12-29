@@ -201,7 +201,7 @@ func (d *Demuxer) readPMT() bool {
 
 	// Parse into a temporary map so an invalid section cannot partially update
 	// the active streams.
-	streams := make(map[uint16]byte)
+	streams := make(map[uint16]*PES)
 	for d.left() > 4 {
 		if d.left() < 9 {
 			return false
@@ -217,10 +217,14 @@ func (d *Demuxer) readPMT() bool {
 		}
 		info := d.readBytes(byte(size))
 
-		if streamType == StreamTypePrivate && bytes.HasPrefix(info, opusInfo) {
-			streamType = StreamTypePrivateOPUS
+		pes := &PES{StreamType: streamType}
+		switch {
+		case streamType == StreamTypePrivate && bytes.HasPrefix(info, opusInfo):
+			pes.StreamType = StreamTypePrivateOPUS
+		case streamType == StreamTypePCMATapo, streamType == StreamTypePCMUTapo:
+			pes.ClockRate = g711ClockRate(info)
 		}
-		streams[pid] = streamType
+		streams[pid] = pes
 	}
 	d.skip(4) // CRC32
 
@@ -228,14 +232,24 @@ func (d *Demuxer) readPMT() bool {
 		d.pes = make(map[uint16]*PES)
 	}
 
-	for pid, streamType := range streams {
-		if pes := d.pes[pid]; pes == nil || pes.StreamType != streamType {
+	for pid, pes := range streams {
+		if old := d.pes[pid]; old == nil || old.StreamType != pes.StreamType {
 			// Add new PIDs and reset reassembly if an existing PID changes type.
-			d.pes[pid] = &PES{StreamType: streamType}
+			d.pes[pid] = pes
 		}
 	}
 
 	return true
+}
+
+// clockRate returns the source clock rate of the first stream with this type.
+func (d *Demuxer) clockRate(streamType byte) uint32 {
+	for _, pes := range d.pes {
+		if pes.StreamType == streamType {
+			return pes.ClockRate
+		}
+	}
+	return 0
 }
 
 func (d *Demuxer) readPES(pid uint16, start bool) *rtp.Packet {

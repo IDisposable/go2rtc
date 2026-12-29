@@ -63,7 +63,7 @@ These PRs are open upstream. They are in `edge` because they add or fix Wyze mod
 | Wyze | Intercom speed, video-only fallback, `audio=false`, camera table in the README |
 | WebRTC | `#format=lake`, dial timeouts, empty Kinesis frames |
 | Streams | `#linger=`, untyped nil on a dial error, `DELETE /api/streams` disconnects the viewers |
-| MPEG-TS | The probe time starts with the first packet |
+| MPEG-TS | The probe time starts with the first packet, PCMU, G.711 sample rate from a descriptor |
 | RTSP | Login that is not decoded from the URL, PLAY reply before TEARDOWN |
 
 ## Update this file

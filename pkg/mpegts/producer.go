@@ -101,7 +101,7 @@ func (c *Producer) probe() error {
 		case StreamTypeMetadata:
 			for _, streamType := range pkt.Payload {
 				switch streamType {
-				case StreamTypeH264, StreamTypeH265, StreamTypeAAC, StreamTypePrivateOPUS, StreamTypePCMATapo:
+				case StreamTypeH264, StreamTypeH265, StreamTypeAAC, StreamTypePrivateOPUS, StreamTypePCMATapo, StreamTypePCMUTapo:
 					waitType = append(waitType, streamType)
 				}
 			}
@@ -146,10 +146,13 @@ func (c *Producer) probe() error {
 			}
 			c.Medias = append(c.Medias, media)
 
-		case StreamTypePCMATapo:
+		case StreamTypePCMATapo, StreamTypePCMUTapo:
 			codec := &core.Codec{
 				Name:      core.CodecPCMA,
-				ClockRate: 8000,
+				ClockRate: c.demuxer.clockRate(pkt.PayloadType),
+			}
+			if pkt.PayloadType == StreamTypePCMUTapo {
+				codec.Name = core.CodecPCMU
 			}
 			media := &core.Media{
 				Kind:      core.KindAudio,
@@ -173,6 +176,8 @@ func StreamType(codec *core.Codec) uint8 {
 		return StreamTypeAAC
 	case core.CodecPCMA:
 		return StreamTypePCMATapo
+	case core.CodecPCMU:
+		return StreamTypePCMUTapo
 	case core.CodecOpus:
 		return StreamTypePrivateOPUS
 	}
