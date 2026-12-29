@@ -203,11 +203,19 @@ const staleSPSTimeout = 3 * time.Second
 // Some cameras advertise audio and never send it (WYZEC1 fw 3.9.4.35).
 const audioWaitTimeout = 2 * time.Second
 
+// keyframeTimeout is the probe limit for a camera that sends packets. On a
+// weak link the first keyframes can be incomplete. A silent camera gets
+// core.ProbeTimeout.
+const keyframeTimeout = 12 * time.Second
+
 func probe(client *Client, quality byte) ([]*core.Media, error) {
 	client.SetResolution(quality)
-	deadline := time.Now().Add(core.ProbeTimeout)
-	client.SetDeadline(deadline)
+	start := time.Now()
+	deadline := start.Add(keyframeTimeout)
+	client.SetDeadline(start.Add(core.ProbeTimeout))
 	audioWait := false
+	extended := false
+	packets := 0
 
 	skipSDUntil := time.Now().Add(staleSPSTimeout)
 	if quality == FrameSize360P {
@@ -215,6 +223,7 @@ func probe(client *Client, quality byte) ([]*core.Media, error) {
 	}
 
 	var vcodec, acodec *core.Codec
+	var sdCodec *core.Codec // from a skipped SPS, used when no other one comes
 	var tutkAudioCodec byte
 	var unsupportedAudio bool
 
@@ -233,11 +242,19 @@ func probe(client *Client, quality byte) ([]*core.Media, error) {
 				}
 				break
 			}
-			return nil, fmt.Errorf("wyze: probe: %w", err)
+			if sdCodec != nil {
+				vcodec = sdCodec
+				break
+			}
+			if packets == 0 {
+				return nil, fmt.Errorf("wyze: probe: no packets from the camera: %w", err)
+			}
+			return nil, fmt.Errorf("wyze: probe: no complete keyframe in %d packets: %w", packets, err)
 		}
 		if pkt == nil || len(pkt.Payload) < 5 {
 			continue
 		}
+		packets++
 
 		switch pkt.Codec {
 		case tutk.CodecH264:
@@ -248,9 +265,10 @@ func probe(client *Client, quality byte) ([]*core.Media, error) {
 						if client.verbose {
 							fmt.Fprintln(os.Stderr, "[Wyze] Skipping SPS from before the resolution change")
 						}
-						continue
+						sdCodec = h264.AVCCToCodec(buf)
+					} else {
+						vcodec = h264.AVCCToCodec(buf)
 					}
-					vcodec = h264.AVCCToCodec(buf)
 				}
 			}
 		case tutk.CodecH265:
@@ -303,6 +321,10 @@ func probe(client *Client, quality byte) ([]*core.Media, error) {
 
 		if vcodec != nil && (acodec != nil || unsupportedAudio || !client.SupportsAudio()) {
 			break
+		}
+		if vcodec == nil && !extended {
+			extended = true
+			client.SetDeadline(deadline)
 		}
 		if vcodec != nil && !audioWait {
 			audioWait = true
