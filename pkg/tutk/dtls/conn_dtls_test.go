@@ -342,3 +342,23 @@ func TestCalculateAuthKey(t *testing.T) {
 		t.Fatalf("auth key %q contains +, / or =", k1)
 	}
 }
+
+// A camera sends nothing after the close message, so no packet wakes reader.
+func TestCloseWithSilentCamera(t *testing.T) {
+	c := newRecvDeadlineTestConn(t)
+	c.wg.Add(1)
+	go c.reader()
+
+	time.Sleep(20 * time.Millisecond) // reader waits on the socket
+	if err := c.SetDeadline(time.Now().Add(5 * time.Second)); err != nil {
+		t.Fatal(err)
+	}
+
+	start := time.Now()
+	if err := c.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if d := time.Since(start); d > time.Second {
+		t.Fatalf("Close took %v", d)
+	}
+}

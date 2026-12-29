@@ -618,13 +618,16 @@ func (c *DTLSConn) LocalAddr() *net.UDPAddr {
 	return c.conn.LocalAddr().(*net.UDPAddr)
 }
 
+// SetDeadline limits AVRecvFrameData. It does not touch the socket: reader has
+// its own short deadline there, and a longer one would block Close when the
+// camera is silent.
 func (c *DTLSConn) SetDeadline(t time.Time) error {
 	if t.IsZero() {
 		c.recvDeadline.Store(0)
 	} else {
 		c.recvDeadline.Store(t.UnixNano())
 	}
-	return c.conn.SetDeadline(t)
+	return nil
 }
 
 func (c *DTLSConn) Close() error {
