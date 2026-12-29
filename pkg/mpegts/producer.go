@@ -71,14 +71,19 @@ func (c *Producer) probe() error {
 	// Strategy:
 	// 1. Wait packet with metadata, init other packets for wait
 	// 2. Wait other packets
-	// 3. Stop after timeout
+	// 3. Stop after timeout, which starts with the first packet: a source can
+	//    need longer than that to send media
 	waitType := []byte{StreamTypeMetadata}
-	timeout := time.Now().Add(core.ProbeTimeout)
+	var timeout time.Time
 
-	for len(waitType) != 0 && time.Now().Before(timeout) {
+	for len(waitType) != 0 && (timeout.IsZero() || time.Now().Before(timeout)) {
 		pkt, err := c.demuxer.ReadPacket(rd)
 		if err != nil {
 			return err
+		}
+
+		if timeout.IsZero() {
+			timeout = time.Now().Add(core.ProbeTimeout)
 		}
 
 		if err = c.packets.Add(pkt); err != nil {

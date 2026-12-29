@@ -5,6 +5,8 @@ import (
 	"errors"
 	"io"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	"github.com/AlexxIT/go2rtc/pkg/core"
 )
@@ -55,4 +57,37 @@ func TestProbeReplay(t *testing.T) {
 	if want, got := packets[0].SequenceNumber+1, packets[1].SequenceNumber; got != want {
 		t.Fatalf("packets[1].SequenceNumber = %v, want %v", got, want)
 	}
+}
+
+// slowReader waits before its first byte, as a camera that takes long to start.
+type slowReader struct {
+	io.Reader
+	delay time.Duration
+}
+
+func (r *slowReader) Read(p []byte) (int, error) {
+	time.Sleep(r.delay)
+	r.delay = 0
+	return r.Reader.Read(p)
+}
+
+func TestProbeSlowStart(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		muxer := NewMuxer()
+		video := muxer.AddTrack(StreamTypeH264, 90000)
+		audio := muxer.AddTrack(StreamTypePCMATapo, 8000)
+		stream := append([]byte(nil), muxer.GetHeader()...)
+		for i := range uint32(2) {
+			stream = append(stream, muxer.GetPayload(video, i*6000, []byte{0, 0, 0, 1, 0x67, 0x64, 0, 0x28})...)
+		}
+		stream = append(stream, muxer.GetPayload(audio, 0, []byte{1, 2})...)
+
+		prod, err := Open(&slowReader{Reader: bytes.NewReader(stream), delay: 2 * core.ProbeTimeout})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := len(prod.Medias); got != 2 {
+			t.Fatalf("%d medias, want video and audio", got)
+		}
+	})
 }
