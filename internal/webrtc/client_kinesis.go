@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"sync/atomic"
 	"time"
 
 	"github.com/AlexxIT/go2rtc/pkg/core"
@@ -14,6 +15,10 @@ import (
 	"github.com/AlexxIT/go2rtc/pkg/xnet/websocket"
 	pion "github.com/pion/webrtc/v4"
 )
+
+// kinesisTimeout is longer than connectTimeout: a Wyze V3 can take 40 s to
+// answer the first dial.
+var kinesisTimeout = 60 * time.Second
 
 type kinesisRequest struct {
 	Action   string `json:"action"`
@@ -188,6 +193,8 @@ func kinesisClient(
 
 	sendOffer.Done(nil)
 
+	var answered atomic.Bool
+
 	go func() {
 		var err error
 
@@ -219,8 +226,10 @@ func kinesisClient(
 				}
 
 				if err = prod.SetAnswer(sd.SDP); err != nil {
+					log.Warn().Err(err).Msg("[webrtc] kinesis: answer refused")
 					break
 				}
+				answered.Store(true)
 
 			case "ICE_CANDIDATE":
 				// 7. Continue to receiving candidates
@@ -238,7 +247,14 @@ func kinesisClient(
 		connState.Done(err)
 	}()
 
-	if err = waitConnected(&connState, time.Now().Add(connectTimeout)); err != nil {
+	if err = waitConnected(&connState, time.Now().Add(kinesisTimeout)); err != nil {
+		if errors.Is(err, errConnectTimeout) {
+			if answered.Load() {
+				err = fmt.Errorf("%w: the camera answered, but no media path opened", err)
+			} else {
+				err = fmt.Errorf("%w: the camera did not answer the offer", err)
+			}
+		}
 		return nil, err
 	}
 

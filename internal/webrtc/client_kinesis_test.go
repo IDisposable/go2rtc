@@ -1,6 +1,7 @@
 package webrtc
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -12,6 +13,7 @@ import (
 	"time"
 
 	"github.com/AlexxIT/go2rtc/pkg/xnet/websocket"
+	pion "github.com/pion/webrtc/v4"
 )
 
 // A signaling server that takes the offer and never answers, as for an
@@ -34,9 +36,9 @@ func TestKinesisClientTimeout(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	old := connectTimeout
-	connectTimeout = 200 * time.Millisecond
-	defer func() { connectTimeout = old }()
+	old := kinesisTimeout
+	kinesisTimeout = 200 * time.Millisecond
+	defer func() { kinesisTimeout = old }()
 
 	start := time.Now()
 	prod, err := kinesisClient("ws"+strings.TrimPrefix(srv.URL, "http"), url.Values{}, "test", nil)
@@ -74,9 +76,9 @@ func TestKinesisClientTimeoutNoLeak(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	old := connectTimeout
-	connectTimeout = 200 * time.Millisecond
-	defer func() { connectTimeout = old }()
+	old := kinesisTimeout
+	kinesisTimeout = 200 * time.Millisecond
+	defer func() { kinesisTimeout = old }()
 
 	wsURL := "ws" + strings.TrimPrefix(srv.URL, "http")
 	// One dial first, so lazy package state is not counted as a leak.
@@ -109,4 +111,68 @@ func openFDs(t *testing.T) int {
 		t.Fatal(err)
 	}
 	return len(entries)
+}
+
+// The error of a timed-out dial tells if the camera answered the offer.
+func TestKinesisClientTimeoutReason(t *testing.T) {
+	old := kinesisTimeout
+	kinesisTimeout = time.Second
+	t.Cleanup(func() { kinesisTimeout = old })
+
+	for _, answer := range []bool{false, true} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			conn, err := websocket.Upgrade(w, r, nil)
+			if err != nil {
+				return
+			}
+			defer conn.Close()
+			for {
+				var req kinesisRequest
+				if err := conn.ReadJSON(&req); err != nil {
+					return
+				}
+				if !answer || req.Action != "SDP_OFFER" {
+					continue
+				}
+				payload, err := silentAnswer(req.Payload)
+				if err != nil {
+					t.Errorf("answer: %v", err)
+					return
+				}
+				_ = conn.WriteJSON(kinesisResponse{Type: "SDP_ANSWER", Payload: payload})
+			}
+		}))
+
+		_, err := kinesisClient("ws"+strings.TrimPrefix(srv.URL, "http"), url.Values{}, "test", nil)
+		srv.Close()
+
+		want := "did not answer"
+		if answer {
+			want = "camera answered"
+		}
+		if !errors.Is(err, errConnectTimeout) || !strings.Contains(err.Error(), want) {
+			t.Fatalf("answer=%t: err = %v, want errConnectTimeout with %q", answer, err, want)
+		}
+	}
+}
+
+// silentAnswer answers an offer and sends no candidates.
+func silentAnswer(offer []byte) ([]byte, error) {
+	var sd pion.SessionDescription
+	if err := json.Unmarshal(offer, &sd); err != nil {
+		return nil, err
+	}
+	pc, err := pion.NewPeerConnection(pion.Configuration{})
+	if err != nil {
+		return nil, err
+	}
+	defer pc.Close()
+	if err = pc.SetRemoteDescription(sd); err != nil {
+		return nil, err
+	}
+	answer, err := pc.CreateAnswer(nil)
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(answer)
 }
