@@ -18,8 +18,10 @@ func NewDTLSServer(ctx context.Context, channel uint8, addr net.Addr, writeFn fu
 }
 
 func dialDTLS(ctx context.Context, channel uint8, addr net.Addr, writeFn func([]byte, uint8) error, readChan chan []byte, psk []byte, isServer bool) (*dtls.Conn, error) {
+	adapterCtx, closeAdapter := context.WithCancel(ctx)
 	adapter := &channelAdapter{
-		ctx:      ctx,
+		ctx:      adapterCtx,
+		cancel:   closeAdapter,
 		channel:  channel,
 		addr:     addr,
 		writeFn:  writeFn,
@@ -35,6 +37,7 @@ func dialDTLS(ctx context.Context, channel uint8, addr net.Addr, writeFn func([]
 		conn, err = dtls.Client(adapter, addr, buildDTLSConfig(psk, false))
 	}
 	if err != nil {
+		closeAdapter()
 		return nil, err
 	}
 
@@ -80,6 +83,7 @@ func buildDTLSConfig(psk []byte, isServer bool) *dtls.Config {
 
 type channelAdapter struct {
 	ctx          context.Context
+	cancel       context.CancelFunc
 	channel      uint8
 	writeFn      func([]byte, uint8) error
 	readChan     chan []byte
@@ -127,7 +131,13 @@ func (a *channelAdapter) WriteTo(p []byte, _ net.Addr) (int, error) {
 	return len(p), nil
 }
 
-func (a *channelAdapter) Close() error        { return nil }
+// Close ends a blocked ReadFrom. The next session on this channel reads from
+// the same readChan and would lose its first packet to it.
+func (a *channelAdapter) Close() error {
+	a.cancel()
+	return nil
+}
+
 func (a *channelAdapter) LocalAddr() net.Addr { return &net.UDPAddr{} }
 func (a *channelAdapter) SetDeadline(t time.Time) error {
 	a.mu.Lock()

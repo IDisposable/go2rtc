@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"sync"
 	"time"
 
 	"github.com/AlexxIT/go2rtc/pkg/aac"
@@ -20,6 +21,8 @@ type Producer struct {
 	core.Connection
 	client *Client
 	model  string
+
+	speakMu sync.Mutex // the speaker channel is on while Senders is not empty
 }
 
 func NewProducer(rawURL string) (*Producer, error) {
@@ -352,13 +355,13 @@ func probe(client *Client, quality byte) ([]*core.Media, error) {
 		})
 
 		if client.SupportsIntercom() {
-			bc := acodec.Clone()
-			bc.ClockRate = backchannelRate(tutkAudioCodec, acodec.ClockRate)
-			client.SetBackchannelCodec(tutkAudioCodec, bc.ClockRate, uint8(bc.Channels))
+			tutkSpeaker, speaker := client.speakerCodec(tutkAudioCodec, acodec)
+			client.SetBackchannelCodec(tutkSpeaker, speaker.ClockRate, uint8(speaker.Channels))
 			medias = append(medias, &core.Media{
-				Kind:      core.KindAudio,
-				Direction: core.DirectionSendonly,
-				Codecs:    []*core.Codec{bc},
+				Kind:           core.KindAudio,
+				Direction:      core.DirectionSendonly,
+				Codecs:         []*core.Codec{speaker},
+				AllowTranscode: speaker.Name == core.CodecPCML,
 			})
 		}
 	}
@@ -370,23 +373,36 @@ func probe(client *Client, quality byte) ([]*core.Media, error) {
 		}
 		fmt.Fprintf(os.Stderr, "[Wyze] Probed codecs: video=%s audio=%s\n", vcodec.Name, audio)
 		if acodec != nil && client.SupportsIntercom() {
-			fmt.Fprintf(os.Stderr, "[Wyze] Intercom supported, audio send codec=%s\n", acodec.Name)
+			fmt.Fprintf(os.Stderr, "[Wyze] Intercom supported, audio send codec=%s\n", medias[len(medias)-1].Codecs[0])
 		}
 	}
 
 	return medias, nil
 }
 
-// backchannelRate is the sample rate the camera's speaker actually plays.
-// Wyze cameras that capture 8 kHz PCM play the speaker channel at 16 kHz
-// regardless of the rate flag in the frame header: 8 kHz audio plays back
-// at 2x speed ("chipmunk"). Verified on HL_PAN3 fw 4.50.17.25. Send 16 kHz
-// PCM in that case; every other codec/rate is passed through unchanged.
-func backchannelRate(codec byte, captureRate uint32) uint32 {
-	if codec == tutk.CodecPCML && captureRate == 8000 {
-		return 16000
+// speakerCodec is the format the camera's speaker plays. A camera whose
+// microphone sends G.711 still plays 16-bit PCM: G.711 comes out as static.
+//
+// Without a rate from the camera, the speaker has the rate of the microphone,
+// but 16 kHz on cameras that capture 8 kHz PCM: 8 kHz audio plays at 2x speed
+// there, whatever the rate flag in the frame header (HL_PAN3 fw 4.50.17.25).
+func (c *Client) speakerCodec(tutkMic byte, mic *core.Codec) (byte, *core.Codec) {
+	speaker := mic.Clone()
+
+	switch tutkMic {
+	case tutk.CodecPCML, tutk.CodecPCMU, tutk.CodecPCMA:
+	default:
+		return tutkMic, speaker
 	}
-	return captureRate
+
+	speaker.Name = core.CodecPCML
+	switch {
+	case c.speakerRate != 0:
+		speaker.ClockRate = c.speakerRate
+	case tutkMic == tutk.CodecPCML && mic.ClockRate == 8000:
+		speaker.ClockRate = 16000
+	}
+	return tutk.CodecPCML, speaker
 }
 
 func firstNALU(avcc []byte) []byte {

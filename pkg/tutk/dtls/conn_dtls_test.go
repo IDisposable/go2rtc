@@ -9,6 +9,7 @@ import (
 	"net"
 	"os"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -40,7 +41,7 @@ func dtlsPair(t *testing.T, ctx context.Context) (client, server *dtls.Conn) {
 	}
 
 	// Stand in for the camera: a server offering the client's custom suite.
-	adapter := &channelAdapter{ctx: ctx, addr: addr, writeFn: forward(toClient), readChan: toServer}
+	adapter := &channelAdapter{ctx: ctx, cancel: cancel, addr: addr, writeFn: forward(toClient), readChan: toServer}
 	server, err := dtls.Server(adapter, addr, buildDTLSConfig(psk, false))
 	if err != nil {
 		t.Fatal(err)
@@ -50,7 +51,8 @@ func dtlsPair(t *testing.T, ctx context.Context) (client, server *dtls.Conn) {
 	t.Cleanup(func() {
 		cancel() // unblock channel reads and writes before closing either peer
 		<-done
-		_ = server.Close()
+		go server.Close()
+		time.Sleep(20 * time.Millisecond)
 		if client != nil {
 			_ = client.Close()
 		}
@@ -87,7 +89,8 @@ func TestCloseWhileAckTickerRunning(t *testing.T) {
 	acks := make(chan struct{}, 2)
 	readerDone := make(chan struct{})
 	t.Cleanup(func() {
-		_ = server.Close()
+		go server.Close()
+		time.Sleep(20 * time.Millisecond)
 		<-readerDone
 	})
 	go func() {
@@ -360,5 +363,54 @@ func TestCloseWithSilentCamera(t *testing.T) {
 	}
 	if d := time.Since(start); d > time.Second {
 		t.Fatalf("Close took %v", d)
+	}
+}
+
+// A second talk opens a new DTLS server on the same channel. The closed one
+// must not take the camera's packets.
+func TestSpeakerChannelReopens(t *testing.T) {
+	psk := DerivePSK("test")
+	addr := &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)}
+	toCamera := make(chan []byte, 1024)
+	toServer := make(chan []byte, 1024)
+	var silent atomic.Bool // the camera does not answer the close
+	forward := func(ch chan []byte) func([]byte, uint8) error {
+		return func(b []byte, _ uint8) error {
+			if !silent.Load() {
+				ch <- append([]byte(nil), b...)
+			}
+			return nil
+		}
+	}
+
+	for i := range 2 {
+		silent.Store(false)
+		cameras := make(chan *dtls.Conn, 1)
+		go func() {
+			camera, err := NewDTLSClient(t.Context(), iotcChannelBack, addr, forward(toServer), toCamera, psk)
+			if err != nil {
+				t.Errorf("talk %d: camera: %v", i, err)
+			}
+			cameras <- camera
+		}()
+		server, err := NewDTLSServer(t.Context(), iotcChannelBack, addr, forward(toCamera), toServer, psk)
+		if err != nil {
+			t.Fatalf("talk %d: %v", i, err)
+		}
+		camera := <-cameras
+		if camera == nil {
+			t.FailNow()
+		}
+		silent.Store(true)
+		go server.Close()
+		time.Sleep(20 * time.Millisecond)
+		discard(toServer)
+
+		toServer <- []byte("next hello")
+		time.Sleep(20 * time.Millisecond)
+		if len(toServer) != 1 {
+			t.Fatalf("talk %d: the closed channel took a packet", i)
+		}
+		discard(toServer)
 	}
 }

@@ -48,7 +48,11 @@ func (s *Stream) Play(urlOrProd any) error {
 
 		go func() {
 			_ = src.Start()
+			// little timeout before release of the speaker, so the buffer can be transferred
+			time.Sleep(time.Second)
+			_ = src.Stop()
 			s.RemoveProducer(src)
+			s.stopProducers()
 		}()
 
 		return nil

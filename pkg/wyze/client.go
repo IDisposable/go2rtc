@@ -81,6 +81,7 @@ type Client struct {
 	audioCodecID    byte
 	audioSampleRate uint32
 	audioChannels   uint8
+	speakerRate     uint32 // sample rate the camera reports for its speaker, or 0
 
 	ctrlMu sync.Mutex
 
@@ -283,7 +284,11 @@ func (c *Client) StartIntercom() error {
 		fmt.Fprintf(os.Stderr, "[Wyze] Speaker channel enabled, waiting for readiness...\n")
 	}
 
-	return c.conn.AVServStart()
+	if err := c.conn.AVServStart(); err != nil {
+		_ = c.conn.WriteIOCtrl(c.buildK10010(MediaTypeReturnAudio, false))
+		return err
+	}
+	return nil
 }
 
 func (c *Client) StopIntercom() error {
@@ -468,8 +473,9 @@ func (c *Client) doKAuth() error {
 	}
 
 	c.hasAudio = !c.noAudio
-	if c.hasAudio && authResp != nil {
-		c.hasAudio = advertisesAudio(authResp.CameraInfo)
+	if authResp != nil {
+		c.hasAudio = c.hasAudio && advertisesAudio(authResp.CameraInfo)
+		c.speakerRate = reportedSpeakerRate(authResp.CameraInfo)
 	}
 
 	if c.verbose {
@@ -500,6 +506,19 @@ func advertisesAudio(cameraInfo map[string]any) bool {
 		return audio == "1"
 	}
 	return true
+}
+
+// reportedSpeakerRate reads audioParm.sampleRate from the K10003 cameraInfo,
+// a string or a number. It is 0 when the camera reports no usable rate.
+func reportedSpeakerRate(cameraInfo map[string]any) uint32 {
+	parm, _ := cameraInfo["audioParm"].(map[string]any)
+	switch fmt.Sprint(parm["sampleRate"]) {
+	case "8000":
+		return 8000
+	case "16000":
+		return 16000
+	}
+	return 0
 }
 
 func (c *Client) buildK10000() []byte {

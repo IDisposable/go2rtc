@@ -1,31 +1,25 @@
 package wyze
 
 import (
+	"errors"
 	"fmt"
 	"os"
+	"slices"
 
 	"github.com/AlexxIT/go2rtc/pkg/aac"
 	"github.com/AlexxIT/go2rtc/pkg/core"
+	"github.com/AlexxIT/go2rtc/pkg/transcode"
 	"github.com/AlexxIT/go2rtc/pkg/tutk"
 	"github.com/pion/rtp"
 )
 
 func (p *Producer) AddTrack(media *core.Media, codec *core.Codec, track *core.Receiver) error {
-	if err := p.client.StartIntercom(); err != nil {
-		return fmt.Errorf("wyze: failed to enable intercom: %w", err)
-	}
-
-	// Get the camera's audio codec info (what it sent us = what it accepts)
 	tutkCodec, sampleRate, channels := p.client.GetBackchannelCodec()
 	if tutkCodec == 0 {
-		return fmt.Errorf("wyze: no audio codec detected from camera")
+		return errors.New("wyze: no audio codec detected from camera")
 	}
 
-	if p.client.verbose {
-		fmt.Fprintf(os.Stderr, "[Wyze] Intercom enabled, using codec=0x%04x rate=%d ch=%d\n", tutkCodec, sampleRate, channels)
-	}
-
-	sender := core.NewSender(media, track.Codec)
+	sender := core.NewSender(media, codec)
 
 	// Track our own timestamp - camera expects timestamps starting from 0
 	// and incrementing by frame duration in microseconds
@@ -49,19 +43,53 @@ func (p *Producer) AddTrack(media *core.Media, codec *core.Codec, track *core.Re
 		}
 	}
 
-	switch track.Codec.Name {
+	switch codec.Name {
 	case core.CodecAAC:
 		if track.Codec.IsRTP() {
 			sender.Handler = aac.RTPToADTS(codec, sender.Handler)
 		} else {
 			sender.Handler = aac.EncodeToADTS(codec, sender.Handler)
 		}
+	case core.CodecPCML:
+		if sender.Handler = transcode.Handler(codec, track.Codec, sender.Handler); sender.Handler == nil {
+			return fmt.Errorf("wyze: can't convert %s for the speaker", track.Codec)
+		}
+	}
+
+	p.speakMu.Lock()
+	defer p.speakMu.Unlock()
+
+	if err := p.client.StartIntercom(); err != nil {
+		return fmt.Errorf("wyze: failed to enable intercom: %w", err)
+	}
+
+	if p.client.verbose {
+		fmt.Fprintf(os.Stderr, "[Wyze] Intercom enabled, using codec=0x%04x rate=%d ch=%d\n", tutkCodec, sampleRate, channels)
 	}
 
 	sender.HandleRTP(track)
 	p.Senders = append(p.Senders, sender)
 
 	return nil
+}
+
+// StopUnusedTracks turns the speaker channel off after the last talker. The
+// camera reports a busy speaker to other clients while it is on.
+func (p *Producer) StopUnusedTracks() {
+	p.speakMu.Lock()
+	defer p.speakMu.Unlock()
+
+	p.Senders = slices.DeleteFunc(p.Senders, func(sender *core.Sender) bool {
+		if sender.HasParent() {
+			return false
+		}
+		sender.Close()
+		return true
+	})
+
+	if len(p.Senders) == 0 {
+		_ = p.client.StopIntercom()
+	}
 }
 
 // pcmFrameBytes returns the byte size of one camera audio frame for raw PCM

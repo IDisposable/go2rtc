@@ -60,7 +60,7 @@ These PRs are open upstream. They are in `edge` because they add or fix Wyze mod
 | TUTK | Frame assembly that accepts packets out of order, non-DTLS transport, session selection from the login reply |
 | TUTK | `sweep=true` port search, `remote=true` lookup through the TUTK servers |
 | Wyze | Control endpoints at `/api/wyze/`, with `wake` |
-| Wyze | Intercom speed, video-only fallback, `audio=false`, camera table in the README |
+| Wyze | Intercom format, speed and release, video-only fallback, `audio=false`, camera table in the README |
 | WebRTC | `#format=lake`, dial timeouts, empty Kinesis frames |
 | Streams | `#linger=`, untyped nil on a dial error, `DELETE /api/streams` disconnects the viewers |
 | MPEG-TS | The probe time starts with the first packet, PCMU, G.711 sample rate from a descriptor |
