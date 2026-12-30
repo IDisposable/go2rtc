@@ -269,3 +269,20 @@ func TestReliableMediaDisabled(t *testing.T) {
 		t.Fatalf("ack=%x, want nil", ack)
 	}
 }
+
+// A camera that ignores the resend flag sends plain media and needs the
+// normal ACK.
+func TestReliableMediaPlainCamera(t *testing.T) {
+	var r reliableMedia
+	r.enable()
+	now := time.Now()
+	if ack, _ := r.ack(now); ack == nil {
+		t.Fatal("no selective ACK before the first media")
+	}
+	if _, _, handled, _ := r.handle([]byte{5, 8, 0, 0, 0, 0, 0, 0}, now); handled {
+		t.Fatal("plain media must go to the frame handler")
+	}
+	if ack, err := r.ack(now); ack != nil || err != nil {
+		t.Fatalf("ack = %x, %v; want the normal ACK", ack, err)
+	}
+}

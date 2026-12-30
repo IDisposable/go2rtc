@@ -29,7 +29,7 @@ These PRs are open upstream. They are in `edge` because they add or fix Wyze mod
 | [#2324](https://github.com/AlexxIT/go2rtc/pull/2324) | Quality selection for `#format=wyze` |
 | [#2399](https://github.com/AlexxIT/go2rtc/pull/2399), [#2643](https://github.com/AlexxIT/go2rtc/pull/2643) | Video Doorbell v1 (WYZEDB3) |
 | [#2498](https://github.com/AlexxIT/go2rtc/pull/2498) | Extended frame end 0x09 |
-| [#2507](https://github.com/AlexxIT/go2rtc/pull/2507) | AV retransmission for the Bulb Cam (HL_BC) |
+| [#2507](https://github.com/AlexxIT/go2rtc/pull/2507) | AV retransmission for the Bulb Cam (HL_BC). `edge` also uses it on the V3 and V4. |
 | [#2552](https://github.com/AlexxIT/go2rtc/pull/2552) | Cameras behind a base station (WVOD1) |
 | [#2573](https://github.com/AlexxIT/go2rtc/pull/2573) | Skip the SD SPS before the resolution switch |
 | [#2637](https://github.com/AlexxIT/go2rtc/pull/2637) | DTLS session close only. The microSD download is not in `edge`. |

@@ -24,6 +24,7 @@ type reliableMedia struct {
 	pending                                 map[uint16][]byte
 	next, highest, ackBase, ioSeq, ackCount uint16
 	started                                 bool
+	plain                                   bool // media came without retransmission
 	gapSince                                time.Time
 	statsSeq, statsCount                    uint16
 }
@@ -59,6 +60,7 @@ func (r *reliableMedia) handle(data []byte, now time.Time) (packets [][]byte, st
 		return
 	}
 	if data[0] != 0x0c {
+		r.plain = r.plain || data[0] == 3 || data[0] == 5 || data[0] == 7
 		return
 	}
 	offset := 16 // outer header plus FEC header
@@ -136,7 +138,8 @@ func (r *reliableMedia) handle(data []byte, now time.Time) (packets [][]byte, st
 func (r *reliableMedia) ack(now time.Time) ([]byte, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if !r.enabled {
+	// Firmware that ignores the resend flag needs the normal ACK.
+	if !r.enabled || (r.plain && !r.started) {
 		return nil, nil
 	}
 	if !r.gapSince.IsZero() && now.Sub(r.gapSince) >= mediaTimeout {

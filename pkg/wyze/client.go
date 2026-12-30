@@ -394,13 +394,20 @@ func (c *Client) connect() error {
 	return nil
 }
 
+// resendModels are the models tested with AV retransmission. A keyframe is
+// 100 or more fragments, and without it one lost fragment drops the frame.
+var resendModels = map[string]bool{
+	"HL_BC":          true,
+	"HL_CAM4":        true,
+	"WYZE_CAKP2JFUS": true,
+}
+
 func (c *Client) doAVLogin() error {
 	if c.verbose {
 		fmt.Fprintf(os.Stderr, "[Wyze] Sending AV Login\n")
 	}
 
-	// HL_BC keyframes span hundreds of fragments and need retransmission.
-	if r, ok := c.conn.(interface{ EnableResend() }); ok && c.model == "HL_BC" {
+	if r, ok := c.conn.(interface{ EnableResend() }); ok && resendModels[c.model] {
 		r.EnableResend()
 	}
 

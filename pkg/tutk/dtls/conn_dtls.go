@@ -194,7 +194,7 @@ func DialDTLS(host string, port int, uid, authKey, enr string, verbose, sweep, r
 }
 
 // EnableResend turns on TUTK AV retransmission for the next AVClientStart.
-// HL_BC keyframes span hundreds of fragments; without resend one lost
+// A keyframe spans hundreds of fragments; without resend one lost
 // fragment drops the frame until the next keyframe.
 func (c *DTLSConn) EnableResend() {
 	c.reliable.enable()
