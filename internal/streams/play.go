@@ -28,7 +28,8 @@ func (s *Stream) Play(urlOrProd any) error {
 	}
 
 	for _, producer := range s.getProducers() {
-		cons, ok := producer.connection().(core.Consumer)
+		conn := producer.connection()
+		cons, ok := conn.(core.Consumer)
 		if !ok {
 			continue
 		}
@@ -44,7 +45,9 @@ func (s *Stream) Play(urlOrProd any) error {
 			continue
 		}
 
-		s.AddInternalProducer(src)
+		s.addInternalProducer(src, func() bool {
+			return producer.connection() != conn
+		})
 
 		go func() {
 			_ = src.Start()
@@ -108,7 +111,11 @@ func (s *Stream) Play(urlOrProd any) error {
 }
 
 func (s *Stream) AddInternalProducer(conn core.Producer) {
-	producer := &Producer{conn: conn, state: stateInternal, url: "internal"}
+	s.addInternalProducer(conn, nil)
+}
+
+func (s *Stream) addInternalProducer(conn core.Producer, orphaned func() bool) {
+	producer := &Producer{conn: conn, state: stateInternal, url: "internal", orphaned: orphaned}
 	s.mu.Lock()
 	s.producers = append(s.producers, producer)
 	s.mu.Unlock()

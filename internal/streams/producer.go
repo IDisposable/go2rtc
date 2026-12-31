@@ -41,6 +41,10 @@ type Producer struct {
 	mu       sync.Mutex
 	workerID int
 
+	// orphaned reports that the connection which an internal producer plays
+	// to is gone. It is nil when Play stops the producer itself.
+	orphaned func() bool
+
 	// failedDials counts the dials that returned an error and dialErr
 	// keeps the last error. Both are written with mu held.
 	failedDials atomic.Uint64
@@ -409,6 +413,14 @@ func (p *Producer) stopUnused() {
 // Without recheck the producer does not linger.
 // Caller holds p.mu.
 func (p *Producer) stopUnusedLocked(recheck func()) {
+	if p.state == stateInternal {
+		// Viewers do not use a clip. Play removes it when it ends.
+		if p.orphaned != nil && p.orphaned() {
+			_ = p.conn.Stop()
+		}
+		return
+	}
+
 	// Clean up disconnected microphones even if the stream still has viewers.
 	p.pruneSenders()
 
