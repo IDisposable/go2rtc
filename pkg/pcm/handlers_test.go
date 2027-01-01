@@ -12,7 +12,7 @@ import (
 func TestRepackG711LargePackets(t *testing.T) {
 	for _, zeroTS := range []bool{false, true} {
 		var sizes []int
-		h := RepackG711(zeroTS, func(p *rtp.Packet) {
+		h := RepackG711(zeroTS, 1024, func(p *rtp.Packet) {
 			n := len(sizes)
 			var ts uint32
 			if !zeroTS {
@@ -34,10 +34,20 @@ func TestRepackG711LargePackets(t *testing.T) {
 	}
 }
 
+// A codec without a clock rate gives a packet size of 0.
+func TestRepackG711NoPacketSize(t *testing.T) {
+	var n int
+	h := RepackG711(true, 0, func(p *rtp.Packet) { n++ })
+	h(&rtp.Packet{Payload: make([]byte, 2*defaultPacketSize)})
+	if n != 2 {
+		t.Fatalf("packets: %d", n)
+	}
+}
+
 func TestRepackG711Concurrent(t *testing.T) {
 	var mu sync.Mutex
 	var seq []uint16
-	h := RepackG711(false, func(p *rtp.Packet) { mu.Lock(); seq = append(seq, p.SequenceNumber); mu.Unlock() })
+	h := RepackG711(false, 1024, func(p *rtp.Packet) { mu.Lock(); seq = append(seq, p.SequenceNumber); mu.Unlock() })
 	var wg sync.WaitGroup
 	for i := 0; i < 8; i++ {
 		wg.Add(1)
