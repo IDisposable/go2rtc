@@ -1,21 +1,21 @@
 ID	Verdict	Date	Head	Reason
-#2917	take	2027-01-01	07982042	/api map crash on parallel requests; bridge polls /api; clean
-#2969	take	2027-01-01	8a3e46a3	listener starts before the wyze and ffmpeg modules; clean
-#2887	take	2027-01-01	9bd23090	stream PUT and DELETE answer 400 when only the config save failed; clean
-#2927	take	2027-01-01	82c2eccb	one accept error ends the RTSP server; clean
+#2917	have	2027-01-01	07982042	in edge
+#2969	have	2027-01-01	8a3e46a3	in edge
+#2887	have	2027-01-01	9bd23090	in edge
+#2927	have	2027-01-01	82c2eccb	in edge
 #2913	skip	2027-01-01	ee26595e	same fix as #2927
-#2813	take	2027-01-01	ed605a89	race that can drop an early KVS or Lake track; clean
-#2811	take	2027-01-01	e928d620	race between Stop and GetTrack; clean
-#2925	take	2027-01-01	33bdb75f	PeerConnection leak after a failed offer; clean
-#2844	take	2027-01-01	066d44ad	source RTP header extensions reach the browser; clean
-#2974	take	2027-01-01	5622faf6	G.711 to WebRTC in 20 ms packets, was 128 ms; clean
-#2907	take	2027-01-01	eb3354b3	media sent before PLAY breaks the client setup; clean
-#2911	take	2027-01-01	92ca1934	stop sources on exit; conflict internal/streams/add_consumer.go; needs the bridge to send SIGTERM
-#2935	take	2027-01-01	cef8f5fc	non-DTLS close message and lost retries; clean; close message not tested on a Wyze camera
-#2961	take	2027-01-01	5fd5401b	only the length checks for pkg/tutk/conn.go; session25.go part is in the fork; conflict
-#2932	take	2027-01-01	1bb4fef2	continuous timestamps after a reconnect; conflict pkg/core/track.go; soak in edge
-#2918	take	2027-01-01	3705984a	mask query credentials, enr included; clean
-#2892	take	2027-01-01	71d7bb08	mask passwords with @; conflict with #2918 in pkg/creds/secrets.go
+#2813	have	2027-01-01	ed605a89	in edge
+#2811	have	2027-01-01	e928d620	in edge
+#2925	have	2027-01-01	33bdb75f	in edge
+#2844	have	2027-01-01	066d44ad	in edge
+#2974	have	2027-01-01	5622faf6	in edge, with a default for a packet size of 0
+#2907	have	2027-01-01	eb3354b3	in edge, releases the large buffer after PLAY
+#2911	have	2027-01-01	92ca1934	in edge, written again in internal/streams/shutdown.go
+#2935	have	2027-01-01	cef8f5fc	in edge, also for pkg/tutk/dtls; close message not tested on a Wyze camera
+#2961	have	2027-01-01	5fd5401b	in edge, length checks of conn.go and session0.go; session25.go had them
+#2932	have	2027-01-01	1bb4fef2	in edge
+#2918	have	2027-01-01	3705984a	in edge, also parent_enr
+#2892	have	2027-01-01	71d7bb08	in edge
 #2920	later	2027-01-01	2d50dcef	queue for early Kinesis candidates and trickle flag; conflict; needs a KVS camera test
 #2939	later	2027-01-01	a516caad	only the send-order half for commands and ACK; adapt to ackMu
 #2883	later	2027-01-01	c9523812	keyframe request after PLAY; conflict add_consumer.go; only RTSP, KVS and Lake sources answer it
@@ -27,7 +27,7 @@ ID	Verdict	Date	Head	Reason
 #2837	later	2027-01-01	acac37df	player reconnect without MSE; clean
 #2749	later	2027-01-01	a7c5308f	player fallback to MJPEG; clean; bridge subclass has its own fallback
 #2667	later	2027-01-01	ce85396f	player listener leak; clean
-#2556	later	2027-01-01	efad9d8d	reconnect when video stops and audio continues; conflict; make it work for all sources
+#2556	have	2027-01-01	efad9d8d	written again as #stall= for all sources
 #2924	later	2027-01-01	dfcfdbd5	GOP cache; large; diff not read; upstream plans it for v1.12
 #2326	later	2027-01-01	6677d80e	RTCP sender reports; old base, conflicts; diff not read
 #2842	later	2027-01-01	d0f8d1c8	playout delay option; diff not read

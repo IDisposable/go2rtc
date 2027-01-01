@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"testing"
 	"time"
 )
@@ -48,17 +49,38 @@ func TestOpenPulls(t *testing.T) {
 }
 
 func TestParseDecisions(t *testing.T) {
-	for _, bad := range []string{"#1\tskip\n", "#1\tmaybe\t2026-12-27\t\twhy\n"} {
+	const one = "#1\tlater\t2026-12-27\taa\twait\n"
+	for _, bad := range []string{"#1\tskip\n", "#1\tmaybe\t2026-12-27\t\twhy\n", one + one} {
 		if _, err := parseDecisions(bad); err == nil {
 			t.Errorf("accepted %q", bad)
 		}
 	}
-	got, err := parseDecisions("#1\tlater\t2026-12-27\taa\twait\n#1\ttake\t2026-12-28\tbb\tuseful\n")
+	got, err := parseDecisions(record(one, "#1", "#1\ttake\t2026-12-28\tbb\tuseful"))
 	if err != nil || got["#1"] != (decision{"take", "bb"}) {
 		t.Errorf("%v %v", got, err)
 	}
 	if ids := withVerdict(got, "take"); len(ids) != 1 || ids[0] != "#1" {
 		t.Errorf("take %v", ids)
+	}
+}
+
+func TestRecord(t *testing.T) {
+	text := record("", "#1", "#1\ttake")
+	text = record(text, "#12", "#12\tskip")
+	text = record(text, "#1", "#1\thave")
+	if want := "ID\tVerdict\tDate\tHead\tReason\n#1\thave\n#12\tskip\n"; text != want {
+		t.Errorf("%q, want %q", text, want)
+	}
+}
+
+// TestDecisionsFile keeps one line for each ID.
+func TestDecisionsFile(t *testing.T) {
+	b, err := os.ReadFile("decisions.tsv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = parseDecisions(string(b)); err != nil {
+		t.Error(err)
 	}
 }
 

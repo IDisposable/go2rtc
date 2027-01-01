@@ -438,7 +438,7 @@ func readDecisions() (map[string]decision, error) {
 	return parseDecisions(string(b))
 }
 
-// parseDecisions takes the last line of an ID.
+// parseDecisions refuses a second line for an ID.
 func parseDecisions(text string) (map[string]decision, error) {
 	decided := map[string]decision{}
 	n := 0
@@ -451,6 +451,9 @@ func parseDecisions(text string) (map[string]decision, error) {
 		f := strings.Split(line, "\t")
 		if len(f) != 5 || !slices.Contains(verdicts, f[1]) {
 			return nil, fmt.Errorf("%s:%d: want ID, verdict, date, head and reason", decisionsFile, n)
+		}
+		if _, ok := decided[f[0]]; ok {
+			return nil, fmt.Errorf("%s:%d: second line for %s", decisionsFile, n, f[0])
 		}
 		decided[f[0]] = decision{verdict: f[1], head: f[3]}
 	}
@@ -479,11 +482,23 @@ func decide(verdict, id, reason string) error {
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
-	if len(text) == 0 {
-		text = []byte("ID\tVerdict\tDate\tHead\tReason\n")
+	line := strings.Join([]string{id, verdict, time.Now().Format(time.DateOnly), head, clean(reason)}, "\t")
+	return os.WriteFile(decisionsFile, []byte(record(string(text), id, line)), 0o644)
+}
+
+// record puts line in the place of the line of id, or at the end.
+func record(text, id, line string) string {
+	if text == "" {
+		text = "ID\tVerdict\tDate\tHead\tReason\n"
 	}
-	text = fmt.Appendf(text, "%s\t%s\t%s\t%s\t%s\n", id, verdict, time.Now().Format(time.DateOnly), head, clean(reason))
-	return os.WriteFile(decisionsFile, text, 0o644)
+	lines := strings.Split(strings.TrimRight(text, "\n"), "\n")
+	same := func(l string) bool { return strings.HasPrefix(l, id+"\t") }
+	if i := slices.IndexFunc(lines, same); i >= 0 {
+		lines[i] = line
+	} else {
+		lines = append(lines, line)
+	}
+	return strings.Join(lines, "\n") + "\n"
 }
 
 func short(rev string) string {
