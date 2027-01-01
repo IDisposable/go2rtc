@@ -41,6 +41,9 @@ type Producer struct {
 	mu       sync.Mutex
 	workerID int
 
+	// reconnects counts the dials that run without mu. Add holds mu.
+	reconnects sync.WaitGroup
+
 	// orphaned reports that the connection which an internal producer plays
 	// to is gone. It is nil when Play stops the producer itself.
 	orphaned func() bool
@@ -310,7 +313,9 @@ func (p *Producer) reconnect(workerID, retry int) {
 	// Keep the old tracks, but allow negotiation and cleanup to proceed
 	// while opening the replacement (which may itself consume this stream).
 	p.state = stateReconnect
+	p.reconnects.Add(1)
 	p.mu.Unlock()
+	defer p.reconnects.Done()
 
 	log.Debug().Msgf("[streams] retry=%d to url=%s", retry, source)
 	conn, err := GetProducer(source)

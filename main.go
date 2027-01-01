@@ -2,6 +2,7 @@ package main
 
 import (
 	"slices"
+	"time"
 
 	"github.com/AlexxIT/go2rtc/internal/alsa"
 	"github.com/AlexxIT/go2rtc/internal/api"
@@ -125,4 +126,7 @@ func main() {
 	}
 
 	shell.WaitForSignal()
+
+	// Longer than the default killtimeout of an exec source.
+	streams.Stop(10 * time.Second)
 }

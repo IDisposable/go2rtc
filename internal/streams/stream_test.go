@@ -1,6 +1,7 @@
 package streams
 
 import (
+	"context"
 	"encoding/json"
 	"net/url"
 	"sync"
@@ -13,9 +14,12 @@ import (
 func resetTestStreams(t *testing.T) {
 	t.Helper()
 	oldStreams, oldHandlers, oldRedirects := streams, handlers, redirects
+	oldShutdown, oldCancel := shutdown, cancelShutdown
 	t.Cleanup(func() {
 		streams, handlers, redirects = oldStreams, oldHandlers, oldRedirects
+		shutdown, cancelShutdown = oldShutdown, oldCancel
 	})
+	shutdown, cancelShutdown = context.WithCancel(t.Context())
 	streams = map[string]*Stream{}
 	handlers = map[string]Handler{}
 	redirects = map[string]Redirect{}

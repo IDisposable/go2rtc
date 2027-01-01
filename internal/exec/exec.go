@@ -219,6 +219,9 @@ func Open(source, command string, query url.Values, input Input) (_ core.Produce
 		return nil, err
 	}
 
+	cancel := streams.OnShutdown(func() { _ = process.Close() })
+	defer cancel()
+
 	// A transcoder may need input before it can announce its output tracks.
 	if input != nil {
 		cleanup, err := input(core.NewTimeoutWriter(pipeInput{process}, timeout))
