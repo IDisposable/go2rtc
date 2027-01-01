@@ -1,0 +1,347 @@
+ID	Verdict	Date	Head	Reason
+#2917	take	2027-01-01	07982042	/api map crash on parallel requests; bridge polls /api; clean
+#2969	take	2027-01-01	8a3e46a3	listener starts before the wyze and ffmpeg modules; clean
+#2887	take	2027-01-01	9bd23090	stream PUT and DELETE answer 400 when only the config save failed; clean
+#2927	take	2027-01-01	82c2eccb	one accept error ends the RTSP server; clean
+#2913	skip	2027-01-01	ee26595e	same fix as #2927
+#2813	take	2027-01-01	ed605a89	race that can drop an early KVS or Lake track; clean
+#2811	take	2027-01-01	e928d620	race between Stop and GetTrack; clean
+#2925	take	2027-01-01	33bdb75f	PeerConnection leak after a failed offer; clean
+#2844	take	2027-01-01	066d44ad	source RTP header extensions reach the browser; clean
+#2974	take	2027-01-01	5622faf6	G.711 to WebRTC in 20 ms packets, was 128 ms; clean
+#2907	take	2027-01-01	eb3354b3	media sent before PLAY breaks the client setup; clean
+#2911	take	2027-01-01	92ca1934	stop sources on exit; conflict internal/streams/add_consumer.go; needs the bridge to send SIGTERM
+#2935	take	2027-01-01	cef8f5fc	non-DTLS close message and lost retries; clean; close message not tested on a Wyze camera
+#2961	take	2027-01-01	5fd5401b	only the length checks for pkg/tutk/conn.go; session25.go part is in the fork; conflict
+#2932	take	2027-01-01	1bb4fef2	continuous timestamps after a reconnect; conflict pkg/core/track.go; soak in edge
+#2918	take	2027-01-01	3705984a	mask query credentials, enr included; clean
+#2892	take	2027-01-01	71d7bb08	mask passwords with @; conflict with #2918 in pkg/creds/secrets.go
+#2920	later	2027-01-01	2d50dcef	queue for early Kinesis candidates and trickle flag; conflict; needs a KVS camera test
+#2939	later	2027-01-01	a516caad	only the send-order half for commands and ACK; adapt to ackMu
+#2883	later	2027-01-01	c9523812	keyframe request after PLAY; conflict add_consumer.go; only RTSP, KVS and Lake sources answer it
+#2955	later	2027-01-01	23859f8b	silent audio track blocks MSE and MP4; clean; no bridge report
+#2975	later	2027-01-01	8c2b8dfc	packet pacing after a loss; clean; 1 day old
+#2769	later	2027-01-01	c04299cd	adapt: demand only the video track, else it retries without end when sound is gone
+#2929	later	2027-01-01	876e7487	x/net 0.64.0; govulncheck finds no called vulnerability; comes with a master merge
+#2775	later	2027-01-01	c6dc1627	Safari MSE with in-band SPS; conflict pkg/mp4/consumer.go
+#2837	later	2027-01-01	acac37df	player reconnect without MSE; clean
+#2749	later	2027-01-01	a7c5308f	player fallback to MJPEG; clean; bridge subclass has its own fallback
+#2667	later	2027-01-01	ce85396f	player listener leak; clean
+#2556	later	2027-01-01	efad9d8d	reconnect when video stops and audio continues; conflict; make it work for all sources
+#2924	later	2027-01-01	dfcfdbd5	GOP cache; large; diff not read; upstream plans it for v1.12
+#2326	later	2027-01-01	6677d80e	RTCP sender reports; old base, conflicts; diff not read
+#2842	later	2027-01-01	d0f8d1c8	playout delay option; diff not read
+#2970	later	2027-01-01	0142d2c9	UDP listen on IPv6; 1 line; clean
+#2902	later	2027-01-01	924eb2ed	MP4 size from a dummy SPS; clean; no bridge report
+#2982	later	2027-01-01	99dd8e7b	PATCH config with an empty file; clean; bridge does not use it
+#2972	later	2027-01-01	9f57ff17	separate backchannel source in the probe; clean
+#2881	later	2027-01-01	72505f79	AVCC access units with a long SPS; clean; no Wyze report
+#2637	later	2027-01-01	045d1c65	microSD retrieval; lives on the sd-download branch of the fork; session close is in edge
+#2956	skip	2027-01-01	e157e97e	other way to do #2907
+#2884	have	2027-01-01	ade27532	dial error gives an untyped nil (0bb59f93, bf784513)
+#2903	have	2027-01-01	cb5e21a0	same as #2884
+#2901	have	2027-01-01	b0a9fb93	empty Kinesis frames
+#2810	have	2027-01-01	5343f4ac	32abed3f
+#2809	have	2027-01-01	cd522fbf	cd12d1fa
+#2928	have	2027-01-01	ad1ba504	5fa95c8a, failedDials
+#2947	have	2027-01-01	8380ad4b	e7ed2726
+#2936	have	2027-01-01	9767a4ad	yaml patch af4cafc7
+#2355	have	2027-01-01	dd36d670	yaml patch af4cafc7
+#2590	have	2027-01-01	6d1b5a8e	HomeKit slots, 1fc2f299
+#2591	have	2027-01-01		HomeKit slots, merged upstream
+#2328	have	2027-01-01		IPv6 host, 32aff4da
+#2223	have	2027-01-01	872ccba8	CORS preflight, written again in the fork
+#2324	have	2027-01-01	a7f9c64a	quality for format=wyze
+#2399	have	2027-01-01	ac3444ba	WYZEDB3
+#2249	have	2027-01-01	3ad694c0	WYZEDB3, other version; title only
+#2643	have	2027-01-01	a42e34e4	WYZEDB3
+#2498	have	2027-01-01	27448693	frame end 0x09
+#2507	have	2027-01-01	e1ea7cc2	AV retransmission
+#2552	have	2027-01-01	2b246206	WVOD1 base station
+#2573	have	2027-01-01	34af7d92	skip the SD SPS
+#2217	have	2027-01-01	c152d866	frame drop on sequence loss; own frame assembly
+#2526	have	2027-01-01	84c7dec2	H.265 crop in pkg/h265/sps.go
+#2495	have	2027-01-01	f11735bb	GetTrack uses a compatible receiver again
+#2515	have	2027-01-01		GetTrack uses a compatible receiver again
+#2480	have	2027-01-01		merged upstream
+#2634	have	2027-01-01		H.265 aggregation packets
+#2586	have	2027-01-01		H.265 aggregation packets
+#2427	have	2027-01-01	c4b9c4e0	frame.jpeg ends with the request context
+#2327	have	2027-01-01		frame.jpeg ends with the request context
+#2444	have	2027-01-01		streams map half; the app.Info half is #2917
+#2501	have	2027-01-01		f41633f6 in master
+#2694	have	2027-01-01	b0bb13f0	own frame assembly for Wyze; rest is Xiaomi
+#2841	have	2027-01-01	a5509314	own port sweep and night vision; saved login not wanted, cloud login stays in the bridge
+#2761	have	2027-01-01	b0692282	own PTZ endpoint
+#2762	have	2027-01-01	336f70d6	own PTZ endpoint
+#2779	have	2027-01-01	613e5b00	own PTZ endpoint
+#2832	have	2027-01-01	f004c5ba	keyframe flag on KVS and Lake; rest is Nest, Ring and HA
+#2625	have	2027-01-01		in master in other form
+#2904	have	2027-01-01		offer of the fork changes; closed without review
+#2173	later	2027-01-01		client connection errors in Kinesis, OpenIPC, Milestone, Creality; not compared with the fork code
+#2587	later	2027-01-01		mpegts PSI bounds checks; fork demuxer partly rewritten; not compared line by line
+#2594	skip	2027-01-01	6ed953f2	exit when a port is busy; a host-network user with port 8554 in use gets a restart loop
+#2895	skip	2027-01-01	90d96a69	not reachable; fork has no talk on non-DTLS
+#2973	skip	2027-01-01		ISAPI only; comes with a master merge
+#2922	skip	2027-01-01	85836313	H.265 depay for other cameras; no bridge report
+#2835	skip	2027-01-01	450930fa	H.265 depay for Dahua and CP Plus
+#2819	skip	2027-01-01	b2962792	H.265 parameter sets of other cameras
+#2115	skip	2027-01-01	01fedd4d	large and conflicts; #2911 does the needed part
+#1941	skip	2027-01-01	826823b1	old, conflicts
+#1943	skip	2027-01-01	76d0f746	#2932 is the better fix
+#1924	skip	2027-01-01	01f63267	old, conflicts
+#1887	skip	2027-01-01	2d88d78b	old GOP cache, declined
+#2308	skip	2027-01-01	2c8c2054	audio re-clock; conflict; opt-in; no bridge report
+#2315	skip	2027-01-01	07197dde	per-request ICE; bridge does not need it; diff not read
+#2124	skip	2027-01-01	e31ebdd5	ICE policy from the offer; no use
+#2122	skip	2027-01-01	c8e0d8ce	minimum TLS version; go2rtc API is on loopback
+#2073	skip	2027-01-01	17af7b4e	TURN shared secret; no use
+#2863	skip	2027-01-01	7de01cac	duration for WebSocket viewers; diff not read
+#2851	skip	2027-01-01	10c7396e	RTSP backchannel option; Wyze RTSP has no speaker
+#2849	skip	2027-01-01	21bd93ee	wait for TEARDOWN; Wyze RTSP has no speaker
+#2451	skip	2027-01-01	b6545e34	RTSP digest SHA-256; conflict pkg/tcp/auth.go; Wyze RTSP need not verified
+#2344	skip	2027-01-01	ec75258c	same as #2451
+#2600	skip	2027-01-01	52f29d13	close a connection by ID; no use now
+#2771	skip	2027-01-01	c7dcef87	better error text only
+#2878	skip	2027-01-01	d3b7c67d	ADTS timestamps; clean; Wyze AAC case not seen
+#2926	skip	2027-01-01	aa9b8ad2	MJPEG Huffman tables; Wyze does not send MJPEG
+#2938	skip	2027-01-01	922c770c	Windows only
+#2496	skip	2027-01-01	1edfef6a	preload; conflict; bridge does not use preload
+#2540	skip	2027-01-01		preload
+#2812	skip	2027-01-01		preload
+#2805	skip	2027-01-01	0d19784a	G.722 microphone; conflict pkg/webrtc/api.go
+#2409	skip	2027-01-01	7e35d96c	GET_PARAMETER keepalive; conflict
+#2440	skip	2027-01-01	48f29e22	RTSP handshake timeout; conflict
+#2527	skip	2027-01-01	b6bd52a3	ONVIF server; bridge has its own; conflict
+#2615	skip	2027-01-01	fffe3fe4	keyframe over ONVIF; Wyze RTSP has no ONVIF
+#2781	skip	2027-01-01	804e68e1	node re-parent; clean; no failure shown in the fork
+#2905	skip	2027-01-01	761c6a43	mDNS; HomeKit only; diff not read
+#2942	skip	2027-01-01	98e87b11	Xiaomi; diff not read
+#2959	skip	2027-01-01	71a35519	RTSP raw AAC source timestamps, opt-in; diff not read
+#2482	skip	2027-01-01		closed; conflict; only trial merge done
+#2491	skip	2027-01-01		closed; conflict; only trial merge done
+#2479	skip	2027-01-01		closed; conflict; only trial merge done
+#2419	skip	2027-01-01		closed; conflict; only trial merge done
+#2380	skip	2027-01-01		closed; conflict; only trial merge done
+#2412	skip	2027-01-01		closed; conflict; same subject as #2480
+#2464	skip	2027-01-01		closed; conflict; only trial merge done
+#2623	skip	2027-01-01		closed; conflict; only trial merge done
+#2557	skip	2027-01-01		closed; conflict; only trial merge done
+#2565	skip	2027-01-01		closed; conflict; RTSP backchannel
+#2566	skip	2027-01-01		closed; conflict; only trial merge done
+#2719	skip	2027-01-01		closed; conflict; only trial merge done
+#2752	skip	2027-01-01		closed; conflict; only trial merge done
+#2790	skip	2027-01-01		closed; conflict; only trial merge done
+#2663	skip	2027-01-01		closed; conflict; only trial merge done
+#2381	skip	2027-01-01		closed; conflict; only trial merge done
+#2630	skip	2027-01-01		closed; conflict; RTSP backchannel
+#2151	skip	2027-01-01	a122d598	conflict; ONVIF, bridge has its own server
+#2153	skip	2027-01-01	68f7fa09	large; conflict
+#2017	skip	2027-01-01	b1de7bd4	conflict; old
+#1365	skip	2027-01-01	8aec225c	pprof endpoint; conflict
+#2455	skip	2027-01-01	1cc06d06	same purpose as #2918; title only
+#2899	skip	2027-01-01	53a9632f	Tapo; title only
+#2898	skip	2027-01-01	ccc08f6a	Opus in MPEG-TS; Gwell does not use it; title only
+#2912	skip	2027-01-01	f1ee9d84	exec sources; title only
+#2964	skip	2027-01-01	ccbb609b	exec sources; title only
+#2971	skip	2027-01-01	9b923471	FFmpeg input override for UDP; title only
+#2937	skip	2027-01-01	78d10dd9	FFmpeg volume; title only
+#2980	skip	2027-01-01	f2a4b640	Docker hardware image; title only
+#2981	skip	2027-01-01	77716689	OpenAPI text; title only
+#2976	skip	2027-01-01	22b48400	RTSP routing by path; title only
+#2977	skip	2027-01-01	26b6978c	WAV; title only
+#2949	skip	2027-01-01	3f858049	WAV; title only
+#2960	skip	2027-01-01	2fb189e4	FLV; title only
+#2968	skip	2027-01-01	706a0f93	WebTorrent; title only
+#2931	skip	2027-01-01	907bcd4b	schema file; title only
+#2930	skip	2027-01-01	7cc1f306	Roborock; title only
+#2923	skip	2027-01-01	8c4e49ab	HTTP auth of other cameras; title only
+#2915	skip	2027-01-01	bcea219c	RTSP backchannel; title only
+#2894	skip	2027-01-01	ec32d991	DVRIP; title only
+#2836	skip	2027-01-01	93791440	DVRIP; title only
+#2868	skip	2027-01-01	d746cc43	RTSPS certificate check; title only
+#2874	skip	2027-01-01	34330265	Android hardware; title only
+#2826	skip	2027-01-01	dad35965	other camera brand; title only
+#2818	skip	2027-01-01	23e7308c	echo canceller; large; title only
+#2774	skip	2027-01-01	3514e57d	branch sync
+#2742	skip	2027-01-01	aa6ecb20	LOAS reader; title only
+#2670	skip	2027-01-01	9d2e3ee0	Creality; title only
+#2626	skip	2027-01-01	57995f54	RTSP publish permission; title only
+#2616	skip	2027-01-01	a4e0fbeb	needs rework; title only
+#2613	skip	2027-01-01	e43bf05f	needs rework; title only
+#2612	skip	2027-01-01	9b2d8adf	ONVIF replay; title only
+#2534	skip	2027-01-01	d5651299	dev branch; native Opus; title only; see branch opus
+#2517	skip	2027-01-01	a8a7387e	other camera brand; title only
+#2473	skip	2027-01-01	0013fb98	other camera brand; title only
+#2334	skip	2027-01-01	b4c79fa8	AV1; Wyze does not send it; title only
+#2106	skip	2027-01-01	734c5be0	AV1; Wyze does not send it; title only
+#2354	skip	2027-01-01	06445435	ISAPI; title only
+#2317	skip	2027-01-01	ec7123af	SIP; title only
+#2242	skip	2027-01-01	d1934a34	CI; title only
+#2179	skip	2027-01-01	a5d2517c	multi-source from the API; title only
+#2144	skip	2027-01-01	5aa4ca93	code style for Go 1.26; large merge risk; title only
+#2143	skip	2027-01-01	6aca2b8e	WebP; title only
+#2121	skip	2027-01-01	952905f2	exec to RTSP; title only
+#2110	skip	2027-01-01	3e8d995c	GoPro; title only
+#2109	skip	2027-01-01	16f0a540	player class variable; title only
+#2086	skip	2027-01-01	1f2c4b35	YAML merge; large; see branch dev-1.11.0; title only
+#2081	skip	2027-01-01	59acd7b6	MCP server; title only
+#2067	skip	2027-01-01	9092de62	CI; title only
+#2045	skip	2027-01-01	301624ea	DVRIP; title only
+#2038	skip	2027-01-01	806804db	browser camera; title only
+#1870	skip	2027-01-01	35870afe	other service; title only
+#1858	skip	2027-01-01	d3429e8d	tunnel; title only
+#1655	skip	2027-01-01	8ae79339	JPEG quality; title only
+#1154	skip	2027-01-01	63b535ec	FFmpeg hardware; title only
+#1119	skip	2027-01-01	6f5d0879	ASCII stream; title only
+#1059	skip	2027-01-01	4eb1d0cc	declined; title only
+#1040	skip	2027-01-01	9dba8db4	declined; title only
+#1016	skip	2027-01-01	1e13d20a	declined; title only
+#1013	skip	2027-01-01	95703e69	declined; title only
+#930	skip	2027-01-01	988d83ca	declined; title only
+#528	skip	2027-01-01	b817992d	declined; title only
+#505	skip	2027-01-01	c1523a89	declined; fork limits FFmpeg sources from the API in its own way; title only
+#477	skip	2027-01-01	f159792d	declined; title only
+#440	skip	2027-01-01	5bc87874	declined; title only
+#313	skip	2027-01-01	0d90d99c	declined; title only
+7ad03526	skip	2027-01-01		ISAPI HTTPS, #2973; comes with a master merge
+8d505ade	skip	2027-01-01		merge commit of #2973; head of master at this review
+1fc2f299	have	2027-01-01		HomeKit slots
+5c6294f8	have	2027-01-01		yaml patch
+32aff4da	have	2027-01-01		IPv6 host
+812fa91d	have	2027-01-01		CORS preflight
+def1d26a	have	2027-01-01		FFmpeg limits
+bb426125	have	2027-01-01		#2625, in master in other form
+ecfbf22b	have	2027-01-01		#2625, in master in other form
+f41633f6	have	2027-01-01		#2501, in master
+04609682	later	2027-01-01		#2173; not compared with the fork code
+1f2c4b35	later	2027-01-01		keep comments in PATCH config; must be adapted
+aa4e90d9	skip	2027-01-01		schemes wait; #2969 removes the cause
+d03dd9dc	skip	2027-01-01		schemes wait; #2969 removes the cause
+cc453dd9	skip	2027-01-01		read-only mode
+73c43dbf	skip	2027-01-01		offline web UI
+4bf26bd9	skip	2027-01-01		yaml v4
+ab27a042	skip	2027-01-01		HomeKit Secure Video
+262a571a	skip	2027-01-01		WebCodecs
+ea03aa83	skip	2027-01-01		WebP
+fe573690	skip	2027-01-01		web UI redesign
+0b80fa53	skip	2027-01-01		system info
+#2967	skip	2027-01-01	c4da91d1	other brand; title only
+#2966	skip	2027-01-01	d5509fee	other brand; title only
+#2965	skip	2027-01-01	f6bb554d	other brand; title only
+#2962	skip	2027-01-01	759cfab6	other brand; title only
+#2958	skip	2027-01-01	8dbf68f9	HomeKit; title only
+#2953	skip	2027-01-01	8f575b3d	other brand; title only
+#2951	skip	2027-01-01	e931681d	other brand; title only
+#2950	skip	2027-01-01	f06552e1	HomeKit; title only
+#2944	skip	2027-01-01	768c9ef4	other brand; title only
+#2933	skip	2027-01-01	12b5532a	HomeKit; title only
+#2916	skip	2027-01-01	025dddc3	HomeKit; title only
+#2909	skip	2027-01-01	c10f8cdc	HomeKit; title only
+#2900	skip	2027-01-01	93c01991	other brand; title only
+#2893	skip	2027-01-01	1f049306	other brand; title only
+#2885	skip	2027-01-01	24826bd2	other brand; title only
+#2879	skip	2027-01-01	43474011	other brand; title only
+#2877	skip	2027-01-01	82b256c3	other brand; title only
+#2875	skip	2027-01-01	081fd3ff	HomeKit; title only
+#2872	skip	2027-01-01	ead8ccb8	other brand; title only
+#2871	skip	2027-01-01	6a20b4cc	other brand; title only
+#2867	skip	2027-01-01	387b7f1d	other brand; title only
+#2808	skip	2027-01-01	3e8f72a8	HomeKit; title only
+#2802	skip	2027-01-01	d0e157a2	other brand (ring); title only
+#2793	skip	2027-01-01	d2255357	HomeKit; title only
+#2782	skip	2027-01-01	a49baec1	other brand (tapo); title only
+#2778	skip	2027-01-01	d4b188a6	other brand; title only
+#2766	skip	2027-01-01	f736fb4d	other brand (xiaomi); title only
+#2763	skip	2027-01-01	8e109df7	other brand (ring); title only
+#2754	skip	2027-01-01	47b3b2fb	other brand (xiaomi); title only
+#2744	skip	2027-01-01	d4adb04a	HomeKit; title only
+#2743	skip	2027-01-01	8ec92f91	HomeKit; title only
+#2737	skip	2027-01-01	eb44e6e6	HomeKit; title only
+#2722	skip	2027-01-01	f514fac4	ONVIF; bridge has its own server; title only
+#2688	skip	2027-01-01	86bbc9c3	other brand (xiaomi); title only
+#2680	skip	2027-01-01	89b09af3	other brand (xiaomi); title only
+#2664	skip	2027-01-01	4c190192	HomeKit; title only
+#2660	skip	2027-01-01	b39c95d1	other brand (roborock); title only
+#2654	skip	2027-01-01	cec012ab	other brand (xiaomi); title only
+#2653	skip	2027-01-01	7ea005b9	other brand (xiaomi); title only
+#2648	skip	2027-01-01	f9df555d	other brand (xiaomi); title only
+#2641	skip	2027-01-01	e5170b54	HomeKit; title only
+#2631	skip	2027-01-01	61608661	other brand (xiaomi); title only
+#2627	skip	2027-01-01	c7c2233f	HomeKit; title only
+#2619	skip	2027-01-01	f3622d18	other brand (xiaomi); title only
+#2617	skip	2027-01-01	fa285189	other brand (xiaomi); title only
+#2611	skip	2027-01-01	43a45d5c	HomeKit; title only
+#2610	skip	2027-01-01	297e9f74	HomeKit; title only
+#2608	skip	2027-01-01	19c57068	HomeKit; title only
+#2607	skip	2027-01-01	35ba56c2	HomeKit; title only
+#2593	skip	2027-01-01	e4a4b3fc	other brand (xiaomi); title only
+#2589	skip	2027-01-01	4aa4cfab	other brand (xiaomi); title only
+#2571	skip	2027-01-01	7c77bf4d	other brand (dahua); title only
+#2570	skip	2027-01-01	f7f7ea18	other brand (xiaomi); title only
+#2561	skip	2027-01-01	a6865934	HomeKit; title only
+#2551	skip	2027-01-01	1d0b29d4	HomeKit; title only
+#2550	skip	2027-01-01	62cd5f1c	HomeKit; title only
+#2539	skip	2027-01-01	2c39742f	other brand (tapo); title only
+#2531	skip	2027-01-01	cd16dc20	other brand (xiaomi); title only
+#2516	skip	2027-01-01	67b73fa6	other brand (nest); title only
+#2512	skip	2027-01-01	971e4bd5	other brand (xiaomi); title only
+#2511	skip	2027-01-01	516f48b1	other brand (tuya); title only
+#2493	skip	2027-01-01	7ffd02e2	other brand (nest); title only
+#2492	skip	2027-01-01	25364848	other brand (xiaomi); title only
+#2460	skip	2027-01-01	f1189782	other brand (unifi); title only
+#2446	skip	2027-01-01	142a3574	other brand (xiaomi); title only
+#2434	skip	2027-01-01	77d0a1cc	other brand (xiaomi); title only
+#2431	skip	2027-01-01	368fa53f	other brand (dahua); title only
+#2429	skip	2027-01-01	660f1f37	HomeKit; title only
+#2428	skip	2027-01-01	25d150e1	HomeKit; title only
+#2415	skip	2027-01-01	6bedd532	HomeKit; title only
+#2413	skip	2027-01-01	efb51550	other brand (reolink); title only
+#2411	skip	2027-01-01	efb1d3ad	other brand (xiaomi); title only
+#2410	skip	2027-01-01	13ab8b7a	other brand (xiaomi); title only
+#2395	skip	2027-01-01	31e1c62c	HomeKit; title only
+#2379	skip	2027-01-01	b6af180a	other brand (xiaomi); title only
+#2373	skip	2027-01-01	9f1bb489	other brand (xiaomi); title only
+#2371	skip	2027-01-01	18b377ac	other brand (xiaomi); title only
+#2353	skip	2027-01-01	54f6c3e6	other brand (reolink); title only
+#2351	skip	2027-01-01	5fa15e74	other brand (nest); title only
+#2346	skip	2027-01-01	09d7843d	other brand (roborock); title only
+#2343	skip	2027-01-01	88c8335c	HomeKit; title only
+#2337	skip	2027-01-01	47e3629c	ONVIF; bridge has its own server; title only
+#2335	skip	2027-01-01	56fa5fd3	other brand (nest); title only
+#2333	skip	2027-01-01	1dfd962e	other brand (xiaomi); title only
+#2331	skip	2027-01-01	face56c3	RTMP; title only
+#2329	skip	2027-01-01	44071ecd	RTMP; title only
+#2313	skip	2027-01-01	3ff45e99	other brand (xiaomi); title only
+#2306	skip	2027-01-01	38fe4e00	other brand (xiaomi); title only
+#2305	skip	2027-01-01	dbcf4717	HomeKit; title only
+#2300	skip	2027-01-01	04a83652	RTMP; title only
+#2272	skip	2027-01-01	f81c514c	other brand (xiaomi); title only
+#2264	skip	2027-01-01	4e9062cf	other brand (xiaomi); title only
+#2263	skip	2027-01-01	9a7571fb	other brand (reolink); title only
+#2259	skip	2027-01-01	5f33e1fe	HomeKit; title only
+#2247	skip	2027-01-01	e67ac6e4	other brand (xiaomi); title only
+#2222	skip	2027-01-01	b465651a	other brand (xiaomi); title only
+#2206	skip	2027-01-01	7286c005	upstream web UI; title only
+#2194	skip	2027-01-01	209f6a4f	other brand (nest); title only
+#2181	skip	2027-01-01	492e7a78	other brand (xiaomi); title only
+#2160	skip	2027-01-01	20273455	upstream web UI; title only
+#2149	skip	2027-01-01	d32a0ee9	HomeKit; title only
+#2130	skip	2027-01-01	506cfa7d	HomeKit; title only
+#2128	skip	2027-01-01	febb432a	other brand (nest); title only
+#2098	skip	2027-01-01	a0a36f87	upstream web UI; title only
+#2093	skip	2027-01-01	7748346b	upstream web UI; title only
+#2091	skip	2027-01-01	4cf7b4c1	RTMP; title only
+#2066	skip	2027-01-01	bc7f9c0f	upstream web UI; title only
+#2027	skip	2027-01-01	6ef2d4a3	other brand (xiaomi); title only
+#1993	skip	2027-01-01	14eca863	upstream web UI redesign; title only
+#1981	skip	2027-01-01	3f28c3a6	HomeKit; title only
+#1958	skip	2027-01-01	213f1f4d	upstream web UI; title only
+#1832	skip	2027-01-01	f503bded	other brand (tapo); title only
+#1665	skip	2027-01-01	e6130e52	ONVIF; bridge has its own server; title only
+#1658	skip	2027-01-01	bfd3ee87	HomeKit; title only
+#1654	skip	2027-01-01	72b04e6e	other brand (dahua); title only
+#1628	skip	2027-01-01	a2fa108e	other brand (nest); title only
+#1429	skip	2027-01-01	9256acc9	HomeKit; title only
+#1283	skip	2027-01-01	efb1ae17	mDNS; title only
+#395	skip	2027-01-01	bb34cd94	HomeKit; title only

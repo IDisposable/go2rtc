@@ -2,8 +2,8 @@
 
 This file lists the differences between `edge` and [AlexxIT/go2rtc](https://github.com/AlexxIT/go2rtc), and the reason for each one.
 
-- Last review: 2026-12-27
-- Upstream `master`: `d9f8b7ab`, all of it is in `edge`
+- Last review: 2027-01-01
+- Upstream `master`: `8d505ade`. All of it is in `edge` but `7ad03526` (ISAPI over HTTPS), which the bridge does not use
 - Upstream `dev-1.11.0`: `d03dd9dc`
 
 Commit IDs in this file are upstream IDs. The IDs in `edge` change when the branch is rebuilt.
@@ -68,7 +68,8 @@ These PRs are open upstream. They are in `edge` because they add or fix Wyze mod
 
 ## Update this file
 
-1. Run `git fetch upstream`.
-2. Run `git cherry -v edge upstream/<branch>` for each branch. A `+` marks a commit that is not in `edge`. An adapted port also shows `+`.
-3. Move a row when its status changes. Remove it when upstream `master` contains the change.
-4. Update the review date and the commit IDs at the top.
+1. Run `go run ./scripts/upstream`. It lists the new commits, open PRs and releases since the last review, with the packages that they change and if they merge into `edge`. It needs `gh`.
+2. Run `go run ./scripts/upstream show <ID>...` for the message and the diff. An ID is a commit or `'#<PR>'`.
+3. Run `go run ./scripts/upstream decide <take|have|skip|later> <ID> <reason>` for each one. The list does not show it again, until a PR gets a new commit. A `take` stays in the line at the top: record it as `have` when it is in `edge`. The decisions are in `scripts/upstream/decisions.tsv`.
+4. Move a row above when its status changes. Remove it when upstream `master` contains the change.
+5. Update the review date and the commit IDs at the top. The list starts at that date. `-since` sets another one.
