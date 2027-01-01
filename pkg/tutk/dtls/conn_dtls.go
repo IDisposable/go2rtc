@@ -470,13 +470,7 @@ func (c *DTLSConn) WriteIOCtrl(payload []byte) error {
 }
 
 func (c *DTLSConn) WriteAndWait(req []byte, ok func(res []byte) bool) ([]byte, error) {
-	var t *time.Timer
-	t = time.AfterFunc(1, func() {
-		if err := c.Write(req); err == nil && t != nil {
-			t.Reset(time.Second)
-		}
-	})
-	defer t.Stop()
+	defer tutk.Repeat(func() error { return c.Write(req) })()
 
 	_ = c.conn.SetDeadline(time.Now().Add(5 * time.Second))
 	defer c.conn.SetDeadline(time.Time{})

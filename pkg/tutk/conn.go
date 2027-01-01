@@ -70,6 +70,7 @@ type Conn struct {
 	addr    *net.UDPAddr
 	addrMu  sync.RWMutex // Read updates addr.Port while writers send
 	session Session
+	sid     []byte // set when a direct session was opened
 
 	// sessMu guards session state (sequence counters, reassembly). The worker
 	// holds it per message; callers hold it to build and send.
@@ -127,6 +128,17 @@ func (c *Conn) setRemote(ip net.IP, port int) {
 	c.addrMu.Lock()
 	c.addr.IP, c.addr.Port = ip, port
 	c.addrMu.Unlock()
+}
+
+// Close overwrite net.Conn
+func (c *Conn) Close() error {
+	if c.sid != nil {
+		// Cameras have only a few session slots. Without this message
+		// the slot stays busy for some time after we disconnect.
+		_ = c.SetWriteDeadline(time.Now().Add(time.Second))
+		_, _ = c.Write(msgClose(c.sid))
+	}
+	return c.UDPConn.Close()
 }
 
 func (c *Conn) Protocol() string {
@@ -330,6 +342,14 @@ func msgAckPing(msg []byte) []byte {
 	// -> [24] 04021a0a 08000000 27042100 000000005b0d4202070aa8c0
 	msg[8] = 0x27
 	msg[10] = 0x21
+	return msg
+}
+
+func msgClose(sid []byte) []byte {
+	// -> [24] 0402190a 08000000 17042100 00000000 5b0d4202070aa8c0
+	msg := make([]byte, 24)
+	copy(msg, magic+"\x0a\x08\x00\x00\x00\x17\x04\x21")
+	copy(msg[16:], sid)
 	return msg
 }
 
