@@ -53,13 +53,18 @@ type Producer struct {
 	failedDials atomic.Uint64
 	dialErr     error
 
+	// lastErr is the error of the last dial or reconnect and lastErrAt its
+	// time. A connection clears it. Both use infoMu.
+	lastErr   error
+	lastErrAt time.Time
+
 	// lingerUntil is when a producer that lost its last consumer stops. It
 	// is zero while the producer has consumers. Written with mu held.
 	lingerUntil time.Time
 	lingerTimer *time.Timer
 
-	// infoMu protects url and conn for readers that must not wait for
-	// Dial or reconnect. Connection writes also hold mu.
+	// infoMu protects url, conn and lastErr for readers that must not wait
+	// for Dial or reconnect. Connection writes also hold mu.
 	infoMu sync.Mutex
 }
 
@@ -109,6 +114,13 @@ func (p *Producer) setConnection(conn core.Producer) {
 	p.infoMu.Unlock()
 }
 
+// setDialResult keeps the error of a dial for the API, or nil.
+func (p *Producer) setDialResult(err error) {
+	p.infoMu.Lock()
+	p.lastErr, p.lastErrAt = err, time.Now()
+	p.infoMu.Unlock()
+}
+
 func (p *Producer) SetSource(s string) {
 	p.infoMu.Lock()
 	defer p.infoMu.Unlock()
@@ -139,6 +151,7 @@ func (p *Producer) Dial() error {
 		}
 
 		conn, err := GetProducer(p.source())
+		p.setDialResult(err)
 		if err != nil {
 			p.dialErr = err
 			p.failedDials.Add(1)
@@ -223,31 +236,45 @@ func (p *Producer) AddTrack(media *core.Media, codec *core.Codec, track *core.Re
 func (p *Producer) MarshalJSON() ([]byte, error) {
 	p.infoMu.Lock()
 	conn, source := p.conn, p.url
+	lastErr, lastErrAt := p.lastErr, p.lastErrAt
 	p.infoMu.Unlock()
 
-	// Do not hold the producer lock while calling another marshaler.
+	b := []byte(`{}`)
 	if conn != nil {
-		b, err := json.Marshal(conn)
-		if err != nil || b[0] != '{' || bytes.Contains(b, []byte(`"url":`)) {
+		// Do not hold the producer lock while calling another marshaler.
+		var err error
+		if b, err = json.Marshal(conn); err != nil || b[0] != '{' {
 			return b, err
 		}
+	}
 
+	if !bytes.Contains(b, []byte(`"url":`)) {
 		// go2rtc-client 0.4.0, used by Home Assistant, requires a "url" field
 		// for every producer in the /api/streams response. A missing field
 		// causes deserialization of the entire streams list to fail, preventing
 		// Home Assistant from opening even unrelated camera streams.
 		// https://github.com/home-assistant-libs/python-go2rtc-client/blob/0.4.0/go2rtc_client/models.py
-		b = b[:len(b)-1]
-		if len(b) > 1 {
-			b = append(b, ',')
-		}
-		u, _ := json.Marshal(source)
-		b = append(b, `"url":`...)
-		b = append(b, u...)
-		return append(b, '}'), nil
+		b = appendField(b, "url", source)
 	}
-	info := map[string]string{"url": source}
-	return json.Marshal(info)
+	if lastErr != nil {
+		b = appendField(b, "error", lastErr.Error())
+		b = appendField(b, "error_time", lastErrAt.Format(time.RFC3339Nano))
+	}
+	return b, nil
+}
+
+// appendField adds a string to the JSON object b.
+func appendField(b []byte, key, value string) []byte {
+	b = b[:len(b)-1]
+	if len(b) > 1 {
+		b = append(b, ',')
+	}
+	v, _ := json.Marshal(value)
+	b = append(b, '"')
+	b = append(b, key...)
+	b = append(b, `":`...)
+	b = append(b, v...)
+	return append(b, '}')
 }
 
 // internals
@@ -331,6 +358,7 @@ func (p *Producer) reconnect(workerID, retry int) {
 	}
 	defer p.mu.Unlock()
 
+	p.setDialResult(err)
 	if err != nil {
 		log.Debug().Msgf("[streams] producer=%s", err)
 

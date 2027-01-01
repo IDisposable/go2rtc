@@ -38,6 +38,58 @@ func TestProducerMarshalJSON(t *testing.T) {
 	}
 }
 
+func TestProducerDialErrorInJSON(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		resetTestStreams(t)
+
+		var fail atomic.Bool
+		fail.Store(true)
+		HandleFunc("camera", func(string) (core.Producer, error) {
+			if fail.Load() {
+				return nil, errors.New("no answer")
+			}
+			return newReconnectTestProducer(), nil
+		})
+		p := NewProducer("camera:1")
+
+		check := func(when, wantErr string) {
+			t.Helper()
+			b, err := json.Marshal(p)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got struct {
+				URL   string    `json:"url"`
+				Error string    `json:"error"`
+				Time  time.Time `json:"error_time"`
+			}
+			if err = json.Unmarshal(b, &got); err != nil {
+				t.Fatal(err)
+			}
+			if got.URL != "camera:1" || got.Error != wantErr || got.Time.IsZero() != (wantErr == "") {
+				t.Errorf("%s: %s", when, b)
+			}
+		}
+
+		check("before a dial", "")
+		_ = p.Dial()
+		check("after a failed dial", "no answer")
+		fail.Store(false)
+		_ = p.Dial()
+		check("after a good dial", "")
+
+		// A reconnect keeps the old connection, and its error shows too.
+		p.state, p.workerID = stateStart, 1
+		fail.Store(true)
+		p.reconnect(1, 0)
+		check("after a failed reconnect", "no answer")
+		fail.Store(false)
+		time.Sleep(2 * time.Second)
+		check("after a good reconnect", "")
+		p.shutdown()
+	})
+}
+
 func TestStopUnusedProducer(t *testing.T) {
 	codec := &core.Codec{Name: core.CodecPCMU, ClockRate: 8000}
 	video := core.NewReceiver(nil, &core.Codec{Name: core.CodecH264, ClockRate: 90000})
