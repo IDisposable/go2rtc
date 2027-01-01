@@ -25,8 +25,9 @@ func (c *Conn) connectDirect(uid string, sid []byte) error {
 }
 
 func (c *Conn) connectRemote(uid string, sid []byte) error {
+	// The reply has the port and the IP of the camera in bytes 38 to 43.
 	res, err := writeAndWait(
-		c, func(res []byte) bool { return bytes.Index(res, []byte("\x01\x03\x43")) == 8 },
+		c, func(res []byte) bool { return len(res) >= 44 && bytes.Index(res, []byte("\x01\x03\x43")) == 8 },
 		ConnectByUID(stageGetRemoteIP, uid, sid),
 	)
 	if err != nil {

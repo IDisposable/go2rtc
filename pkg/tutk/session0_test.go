@@ -55,3 +55,37 @@ func TestRepeat(t *testing.T) {
 	<-calls
 	stop()
 }
+
+func TestConnectRemoteSkipsShortReply(t *testing.T) {
+	listen := func() *net.UDPConn {
+		conn, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = conn.Close() })
+		return conn
+	}
+
+	local, remote := listen(), listen()
+	c := &Conn{UDPConn: local, addr: remote.LocalAddr().(*net.UDPAddr)}
+
+	res := make([]byte, 16) // the type is right, the address is missing
+	copy(res[8:], "\x01\x03\x43")
+	if _, err := remote.WriteToUDP(TransCodePartial(nil, res), local.LocalAddr().(*net.UDPAddr)); err != nil {
+		t.Fatal(err)
+	}
+
+	_ = c.SetDeadline(time.Now().Add(200 * time.Millisecond))
+	if err := c.connectRemote("", make([]byte, 8)); err == nil {
+		t.Fatal("no error for a short reply")
+	}
+}
+
+func TestHandleMsgShortHeader(t *testing.T) {
+	c := &Conn{session: NewSession25(nil, make([]byte, 8))}
+	msg := make([]byte, msgHhrSize-1)
+	msg[8] = 0x08
+	if got := c.handleMsg(msg); got != msgUnknown {
+		t.Fatalf("got %d, want msgUnknown", got)
+	}
+}
