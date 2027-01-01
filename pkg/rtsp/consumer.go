@@ -151,6 +151,7 @@ const (
 	startVideoBuf      = 32 * 1024   // 32KB
 	startAudioBuf      = 2 * 1024    // 2KB
 	maxBuf             = 1024 * 1024 // 1MB
+	maxPlayBuf         = 16 * maxBuf // 16MB, while the client has not sent PLAY yet
 	rtpHdr             = 12          // basic RTP header size
 	intHdr             = 4           // interleaved header size
 	maxInterleavedSize = 0xFFFF
@@ -175,6 +176,9 @@ func (c *Conn) packetWriter(codec *core.Codec, channel, payloadType uint8) core.
 			c.Send += n
 		}
 		n = 0
+		if len(buf) > maxBuf {
+			buf = make([]byte, startVideoBuf) // it grew before PLAY
+		}
 	}
 
 	handlerFunc := func(packet *rtp.Packet) {
@@ -210,7 +214,14 @@ func (c *Conn) packetWriter(codec *core.Codec, channel, payloadType uint8) core.
 		size := rtpHdr + len(packet.Payload)
 
 		if need := n + intHdr + size; need > len(buf) {
-			if need > maxBuf {
+			if c.mode == core.ModePassiveConsumer && !c.playOK.Load() {
+				// Never send media before PLAY: the client would read it as
+				// the response to its SETUP. A source can start with a burst.
+				if need > maxPlayBuf {
+					n = 0
+					need = intHdr + size
+				}
+			} else if need > maxBuf {
 				flushBuf()
 				need = intHdr + size
 			}
