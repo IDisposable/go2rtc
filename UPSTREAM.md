@@ -43,6 +43,7 @@ These PRs are open upstream. The first group adds or fixes Wyze models. The seco
 | [#2907](https://github.com/AlexxIT/go2rtc/pull/2907) | No RTSP media before PLAY | Releases the large buffer after PLAY |
 | [#2911](https://github.com/AlexxIT/go2rtc/pull/2911) | Stop the sources before go2rtc ends | Written again on top of `disconnect` and `stopLocked`. Waits 10 s, not 30 s. |
 | [#2917](https://github.com/AlexxIT/go2rtc/pull/2917) | Crash on parallel requests to `/api` | None |
+| [#2920](https://github.com/AlexxIT/go2rtc/pull/2920) | The Kinesis offer says that it trickles its candidates, so the camera answers sooner. A candidate that comes before the answer is not lost. | None. Not tested on a Wyze camera. |
 | [#2925](https://github.com/AlexxIT/go2rtc/pull/2925) | Close the peer connection after a failed offer | None |
 | [#2927](https://github.com/AlexxIT/go2rtc/pull/2927) | RTSP, RTMP and Wyoming servers go on after an accept error | None |
 | [#2932](https://github.com/AlexxIT/go2rtc/pull/2932) | Continuous timestamps over a reconnect | None |
@@ -60,7 +61,6 @@ These PRs are open upstream. The first group adds or fixes Wyze models. The seco
 | Built-in Opus transcoding | `opus` | Wait | Adds 0.25 MB. Three FEC test data files are empty, so 9 tests fail. |
 | H.264 GOP cache and new MP4 muxer | `h26x` | Wait | Nothing uses it. No H.265. Upstream plans GOP caching for v1.12.0. |
 | Wait for startup in `/api/schemes` | `aa4e90d9`, `d03dd9dc`, `dev-1.11.0` | Skip | #2969 removes the cause |
-| Queue for early Kinesis candidates | [#2920](https://github.com/AlexxIT/go2rtc/pull/2920) | Later | Needs a test with a KVS camera |
 | Read-only mode for the API and web UI | `cc453dd9`, `dev-1.11.0` | Skip | No request for it. Touches 24 files. |
 | Offline web UI | `73c43dbf`, `dev-1.11.0` | Skip | No request for it. Conflicts with the Docker files. |
 | Built-in MQTT client | `mqtt` | Skip | Only Tuya and Roborock use it |

@@ -16,7 +16,7 @@ ID	Verdict	Date	Head	Reason
 #2932	have	2027-01-01	1bb4fef2	in edge
 #2918	have	2027-01-01	3705984a	in edge, also parent_enr
 #2892	have	2027-01-01	71d7bb08	in edge
-#2920	later	2027-01-01	2d50dcef	queue for early Kinesis candidates and trickle flag; conflict; needs a KVS camera test
+#2920	have	2027-01-01	2d50dcef	in edge, not tested on a Wyze camera
 #2939	later	2027-01-01	a516caad	only the send-order half for commands and ACK; adapt to ackMu
 #2883	later	2027-01-01	c9523812	keyframe request after PLAY; conflict add_consumer.go; only RTSP, KVS and Lake sources answer it
 #2955	later	2027-01-01	23859f8b	silent audio track blocks MSE and MP4; clean; no bridge report
