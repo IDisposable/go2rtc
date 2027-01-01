@@ -298,7 +298,12 @@ func (p *Producer) start() {
 func (p *Producer) worker(conn core.Producer, workerID int) {
 	// TODO: fix reconnect logic https://github.com/AlexxIT/go2rtc/pull/2728
 	started := time.Now()
+	ended := make(chan struct{})
+	if stall := sourceSeconds(p.source(), "stall"); stall > 0 {
+		go p.watchVideo(workerID, stall, ended)
+	}
 	err := conn.Start()
+	close(ended)
 
 	p.mu.Lock()
 	if p.workerID != workerID {
@@ -325,6 +330,60 @@ func (p *Producer) worker(conn core.Producer, workerID int) {
 	}
 
 	p.reconnect(workerID, 0)
+}
+
+// watchVideo opens a new connection when a viewer waits for video and none
+// arrives for the stall time. Some cameras stop the video and go on with the
+// sound, so the connection itself does not time out. The old connection stays
+// open until the new one is ready, and the viewers stay too.
+func (p *Producer) watchVideo(workerID int, stall time.Duration, ended <-chan struct{}) {
+	started := time.Now()
+	tick := time.NewTicker(time.Second)
+	defer tick.Stop()
+
+	for {
+		select {
+		case <-ended:
+			return
+		case <-tick.C:
+		}
+		if time.Since(started) < stall {
+			continue
+		}
+
+		p.mu.Lock()
+		if p.workerID != workerID || p.state != stateStart {
+			p.mu.Unlock()
+			return
+		}
+		if !p.videoStalledLocked(stall) {
+			p.mu.Unlock()
+			continue
+		}
+		p.workerID++ // the worker of the old connection ends without a reconnect
+		workerID = p.workerID
+		p.mu.Unlock()
+
+		log.Warn().Str("url", p.source()).Msgf("[streams] no video for %s, reconnect", stall)
+		p.reconnect(workerID, 0)
+		return
+	}
+}
+
+// videoStalledLocked reports whether viewers have video tracks and none of
+// them got a packet in the last d. Caller holds p.mu.
+func (p *Producer) videoStalledLocked(d time.Duration) bool {
+	watched := false
+	for _, track := range p.receivers {
+		if track.Codec.Kind() != core.KindVideo {
+			continue
+		}
+		if track.Active(d) {
+			return false
+		}
+		watched = watched || len(track.Senders()) > 0
+	}
+	return watched
 }
 
 func (p *Producer) reconnect(workerID, retry int) {
@@ -522,7 +581,7 @@ func (p *Producer) lingerLocked(recheck func()) bool {
 	}
 
 	if p.lingerUntil.IsZero() {
-		delay := sourceLinger(p.source())
+		delay := sourceSeconds(p.source(), "linger")
 		if delay <= 0 {
 			return false
 		}
@@ -551,10 +610,11 @@ func (p *Producer) stopLingerLocked() {
 	p.lingerUntil = time.Time{}
 }
 
-// sourceLinger returns the `#linger=` param of a source, in seconds.
-func sourceLinger(source string) time.Duration {
+// sourceSeconds returns a param of a source, such as `#linger=15`, that is a
+// number of seconds.
+func sourceSeconds(source, param string) time.Duration {
 	_, rawQuery, _ := strings.Cut(source, "#")
-	seconds, _ := strconv.Atoi(ParseQuery(rawQuery).Get("linger"))
+	seconds, _ := strconv.Atoi(ParseQuery(rawQuery).Get(param))
 	return time.Duration(seconds) * time.Second
 }
 

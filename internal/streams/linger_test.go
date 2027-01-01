@@ -175,7 +175,7 @@ func TestLingerOnlyRunning(t *testing.T) {
 	}
 }
 
-func TestSourceLinger(t *testing.T) {
+func TestSourceSeconds(t *testing.T) {
 	for source, want := range map[string]time.Duration{
 		"rtsp://camera":                         0,
 		"rtsp://camera#linger=15":               15 * time.Second,
@@ -185,8 +185,8 @@ func TestSourceLinger(t *testing.T) {
 		"rtsp://camera#linger=bad":              0,
 		"rtsp://camera?linger=15":               0,
 	} {
-		if got := sourceLinger(source); got != want {
-			t.Errorf("sourceLinger(%q) = %s, want %s", source, got, want)
+		if got := sourceSeconds(source, "linger"); got != want {
+			t.Errorf("sourceSeconds(%q) = %s, want %s", source, got, want)
 		}
 	}
 }

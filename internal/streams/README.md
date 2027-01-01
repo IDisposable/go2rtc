@@ -71,6 +71,25 @@ streams:
   camera1: rtsp://192.168.1.100/stream#linger=15
 ```
 
+## Stall
+
+Some cameras stop the video and go on with the sound, so the connection does not time out. With `#stall=20` go2rtc opens a new connection when a viewer waits for video and none arrives for 20 seconds. The old connection stays open until the new one works, and the viewers stay connected.
+
+```yaml
+streams:
+  camera1: rtsp://192.168.1.100/stream#stall=20
+```
+
+Do not use it for a camera that permits only one connection, or for a battery camera that sleeps.
+
+## Stop
+
+When go2rtc gets SIGTERM or SIGINT, it closes the sources and the viewers before it ends. It waits up to 10 seconds.
+
+## Errors
+
+A producer that did not connect has `error` and `error_time` in `/api/streams`. They go away with the next good connection.
+
 ## Preload stream
 
 [`new in v1.9.11`](https://github.com/AlexxIT/go2rtc/releases/tag/v1.9.11)
