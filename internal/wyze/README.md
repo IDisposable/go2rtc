@@ -9,7 +9,7 @@ This source allows you to stream from [Wyze](https://wyze.com/) cameras using na
 1. **Requires Wyze account**. You need to login once via the WebUI to load your cameras.
 2. **DTLS or plain TUTK**. A camera with DTLS firmware needs `dtls=true`; an older one, such as the v1, streams with `dtls=false`.
 3. Internet access is only needed when loading cameras from your account. After that, all streaming is local P2P.
-4. Connection to the camera is local only (direct P2P to camera IP, or to the base station's IP for cameras behind a base station).
+4. Connection to the camera is local (direct P2P to camera IP, or to the base station's IP for cameras behind a base station), unless you set [`remote=true`](#cameras-on-another-network).
 
 **Features:**
 
@@ -106,41 +106,52 @@ Two-way audio (intercom) is supported automatically. When a consumer sends audio
 
 ## Camera Compatibility
 
-| Name                        | Model          | Firmware     | Protocol | Encryption | Codecs     | Notes |
-|-----------------------------|----------------|--------------|----------|------------|------------|-------|
-| Wyze Cam v4                 | HL_CAM4        | 4.52.9.4188  | TUTK     | TransCode  | h264, aac  |       |
-|                             |                | 4.52.9.5332  | TUTK     | HMAC-SHA1  | h264, aac  |       |
-|                             |                | 4.52.17.26   | TUTK     |            |            | Light: K10822 |
-| Wyze Cam v3 Pro             | HL_CAM3P       |              | TUTK     |            |            |       |
-| Wyze Cam v3                 | WYZE_CAKP2JFUS | 4.36.14.3497 | TUTK     | TransCode  | h264, pcm  |       |
-| Wyze Cam v2                 | WYZEC1-JZ      | 4.9.9.3006   | TUTK     | TransCode  | h264, pcmu |       |
-| Wyze Cam v1                 | WYZEC1         |              | TUTK     |            |            | `dtls=false`. One resolution: no SetResolution (K10052), so `sd` is also 1080p |
-| Wyze Cam Pan v4             | HL_PAN4        |              | Gwell*   |            |            | The cloud gives no TUTK UID |
-| Wyze Cam Pan v3             | HL_PAN3        |              | TUTK     |            |            |       |
-| Wyze Cam Pan v2             | HL_PAN2        |              | TUTK     |            |            |       |
-| Wyze Cam Pan Pro            | HL_PANP        |              | TUTK     |            |            |       |
-| Wyze Cam Pan v1             | WYZECP1_JEF    |              | TUTK     |            |            | `dtls=false`. TUTK SDK 3.1.10 uses the Session25 commands. Not confirmed on hardware |
-| Wyze Cam OG                 | GW_GC1         |              | Gwell*   |            |            |       |
-| Wyze Cam OG Telephoto       | GW_GC2         |              | Gwell*   |            |            |       |
-| Wyze Cam OG (2025)          |                |              | Gwell*   |            |            |       |
-| Wyze Cam Outdoor v2         | HL_WCO2        |              | TUTK     |            |            |       |
-| Wyze Cam Outdoor v1         | WVOD1          | 4.17.4.450   | TUTK     | TransCode  | h264**     |       |
-| Wyze Cam Floodlight Pro     | LD_CFP         |              | WebRTC***|            |            |       |
-| Wyze Cam Floodlight v2      | HL_CFL2        |              | TUTK     |            |            | No discovery reply on UDP 32761: use `sweep=true`. Light: K10790 |
-| Wyze Cam Floodlight         | WYZE_CAKP2JFUS |              | TUTK     |            |            |       |
-| Wyze Video Doorbell v2      | HL_DB2         | 4.51.3.4992  | TUTK     | TransCode  | h264, pcm  |       |
-| Wyze Video Doorbell v1      | WYZEDB3        | 4.25.1.333   | TUTK     | DTLS       | h264, pcml |       |
-| Wyze Video Doorbell Pro     | GW_BE1         |              | WebRTC***|            |            |       |
-| Wyze Battery Video Doorbell |                |              | ?        |            |            |       |
-| Wyze Duo Cam Doorbell       | GW_DBD         |              | WebRTC***|            |            |       |
-| Wyze Battery Cam Pro        | AN_RSCW        |              | ?        |            |            |       |
-| Wyze Solar Cam Pan          |                |              | ?        |            |            |       |
-| Wyze Duo Cam Pan            | GW_DUO         | 1.0.0.154    | WebRTC***|            |            |       |
-| Wyze Window Cam             | GW_WC          |              | Gwell*   |            |            |       |
-| Wyze Bulb Cam               | HL_BC          | 21.1.7.1256  | WebRTC***|            |            | TUTK discovery times out on current firmware. Light: K10790 |
+| Name                        | Model          | Firmware     | Protocol  | Encryption | Codecs     | Notes |
+|-----------------------------|----------------|--------------|-----------|------------|------------|-------|
+| Wyze Cam v4                 | HL_CAM4        | 4.52.9.4188  | TUTK      | TransCode  | h264, aac  |       |
+|                             |                | 4.52.9.5332  | TUTK      | HMAC-SHA1  | h264, aac  |       |
+|                             |                | 4.52.17.26   | TUTK      |            | h264, aac  | Light: K10822. Some cameras do not answer over TUTK: use WebRTC*** |
+| Wyze Cam v4 Lite            | HL_CAM4B       |              | Lake****  |            |            | Not tested |
+| Wyze Cam v3 Pro             | HL_CAM3P       | 4.58.16.5654 | TUTK      |            |            |       |
+| Wyze Cam v3                 | WYZE_CAKP2JFUS | 4.36.14.3497 | TUTK      | TransCode  | h264, pcm  |       |
+| Wyze Cam v2                 | WYZEC1-JZ      | 4.9.9.3006   | TUTK      | TransCode  | h264, pcmu |       |
+|                             |                | 4.28.4.49    | TUTK      |            | h264, pcml | `dtls=false` |
+| Wyze Cam v1                 | WYZEC1         | 3.9.4.35     | TUTK      |            | h264       | `dtls=false`. One resolution: no SetResolution (K10052), so `sd` is also 1080p. Announces audio and sends none |
+| Wyze Cam Pan v4             | HL_PAN4        | 4.70.6.4312  | Lake****  |            | h265, pcmu | The cloud gives no TUTK UID |
+| Wyze Cam Pan v3             | HL_PAN3        | 4.50.17.44   | TUTK      |            | h264, pcm  |       |
+| Wyze Cam Pan v2             | HL_PAN2        |              | TUTK      |            |            |       |
+| Wyze Cam Pan Pro            | HL_PANP        |              | TUTK      |            |            | Not tested |
+| Wyze Cam Pan v1             | WYZECP1_JEF    | 4.10.9.5575  | TUTK      |            | h264, pcmu | `dtls=false`. TUTK SDK 3.1.10 uses the Session25 commands |
+| Wyze Cam Pan Lite           | GW_PANOG       | 2.1.0.99     | Gwell*    |            | h264       |       |
+| Wyze Duo Cam Pan            | GW_DUO         | 1.0.0.167    | Gwell*    |            | h264, aac  | Also WebRTC***, with a small picture |
+| Wyze Cam OG                 | GW_GC1         | 1.1.0.123    | Gwell*    |            | h264, aac  |       |
+| Wyze Cam OG Telephoto       | GW_GC2         |              | Gwell*    |            |            | Not tested |
+| Wyze Cam OG v2 (2025)       | GW_OG2         |              | Gwell*    |            |            |       |
+| Wyze Cam OG Light           | GW_GC1B        |              | Gwell*    |            |            | Not tested |
+| Wyze Window Cam             | GW_WC          | 1.3.0.63     | Gwell*    |            | h264       |       |
+| Wyze Window Bird Cam        | GW_WBDC        |              | Gwell*    |            |            | Not tested |
+| Wyze Cam Outdoor v2         | HL_WCO2        |              | TUTK      |            |            | Not tested |
+| Wyze Cam Outdoor v1         | WVOD1          | 4.17.4.450   | TUTK      | TransCode  | h264**     |       |
+| Wyze Cam Floodlight Pro     | LD_CFP         |              | WebRTC*** |            |            |       |
+| Wyze Cam Floodlight v2      | HL_CFL2        | 4.53.13.7771 | TUTK      |            | h264, aac  | No discovery reply on UDP 32761: use `sweep=true`. Light: K10790. Also WebRTC*** |
+| Wyze Cam Floodlight         | WYZE_CAKP2JFUS |              | TUTK      |            |            | A Cam v3 with a light accessory |
+| Wyze Video Doorbell v2      | HL_DB2         | 4.51.3.4992  | TUTK      | TransCode  | h264, pcm  |       |
+| Wyze Video Doorbell v1      | WYZEDB3        | 4.25.1.333   | TUTK      | DTLS       | h264, pcml |       |
+| Wyze Video Doorbell Pro     | GW_BE1         | 1.0.77       | Gwell*    |            | h264, pcmu | Also WebRTC*** |
+| Wyze Video Doorbell Pro 2   | AN_RDB1        |              | WebRTC*** |            |            | Not tested |
+| Wyze Battery Video Doorbell | ME_DB1         | 1.0.1.2388   | Lake****  |            | h264       |       |
+| Wyze Duo Cam Doorbell       | GW_DBD         | 1.0.24.21    | Gwell*    |            | h264, aac  | WebRTC connects and gives no video |
+| Wyze Battery Cam Pro        | AN_RSCW        |              | WebRTC*** |            |            | Not tested. The cloud gives no LAN IP. It must be awake |
+| Wyze Battery Cam Solar      | ME_BTC         |              | Lake****  |            |            | Not tested |
+| Wyze Solar Cam Pan          | ME_WCO3        | 2.0.1.2388   | Lake****  |            | h265, pcmu |       |
+| Wyze Bulb Cam               | HL_BC          | 21.1.7.1256  | WebRTC*** |            |            | TUTK discovery times out on current firmware. Light: K10790 |
+| Wyze Bulb Cam Pan           | HL_BCP         | 21.2.2.1677  | Lake****  |            | h265, pcmu |       |
+| Wyze Bulb Cam 2             | HL_BC2         |              | Lake****  |            |            | Not tested |
 
-_* Gwell based protocols are not yet supported._
+_* go2rtc does not speak Gwell. [docker-wyze-bridge](https://github.com/IDisposable/docker-wyze-bridge) serves these cameras to go2rtc as MPEG-TS over HTTP._
 
 _** Via its base station (WVODB1, firmware 4.16.4.545). The camera's G.726 audio isn't supported._
 
-_*** No TUTK: use the `webrtc` source with `#format=wyze`._
+_*** Use the [`webrtc` source](../webrtc/README.md#wyze) with `#format=wyze`. It needs the signaling data from docker-wyze-bridge._
+
+_**** Use the [`webrtc` source](../webrtc/README.md#lake) with `#format=lake`. It needs the signaling WebSocket of docker-wyze-bridge._
