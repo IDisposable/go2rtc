@@ -126,14 +126,19 @@ type LightInfo struct {
 	FlashWithSiren *bool `json:"flash_with_siren,omitempty"` // HL_CFL2, HL_BC
 }
 
-// GetLight reads the light of a camera with an integrated light (K10788) or
-// of an HL_CAM4 (K10820).
+// accessoryFloodlight is the accessory type of the floodlight of the V3.
+const accessoryFloodlight = 3
+
+// GetLight reads the light of a camera with an integrated light (K10788), of
+// an HL_CAM4 (K10820), or of the floodlight accessory of a V3 (K10720).
 func (c *Client) GetLight() (*LightInfo, error) {
 	cmd := uint16(KCmdGetFloodlight)
 	switch {
 	case c.hasIntegratedLight():
 	case c.model == "HL_CAM4":
 		cmd = KCmdGetWhiteLight
+	case c.model == "WYZE_CAKP2JFUS":
+		cmd = KCmdGetAccessories
 	default:
 		return nil, fmt.Errorf("%w: light state on %s", ErrNotSupported, c.model)
 	}
@@ -143,7 +148,52 @@ func (c *Client) GetLight() (*LightInfo, error) {
 	if err != nil {
 		return nil, err
 	}
+	if cmd == KCmdGetAccessories {
+		return parseAccessoryLight(c.extractHL(data))
+	}
 	return parseLight(c.extractHL(data))
+}
+
+// parseAccessoryLight refuses each accessory but the floodlight: the others
+// have another brightness scale, and realSwitch can be the garage door.
+func parseAccessoryLight(hl []byte) (*LightInfo, error) {
+	_, payload, ok := tutk.ParseHL(hl)
+	if !ok {
+		return nil, fmt.Errorf("wyze: accessory response is not an HL frame")
+	}
+	var reply struct {
+		Info struct {
+			Type    any              `json:"type"`
+			Devices []map[string]any `json:"deviceList"`
+		} `json:"accessoriesInfo"`
+	}
+	if err := json.Unmarshal(payload, &reply); err != nil {
+		return nil, fmt.Errorf("wyze: accessory response: %w", err)
+	}
+	if kind, _ := jsonInt(reply.Info.Type); kind != accessoryFloodlight || len(reply.Info.Devices) == 0 {
+		return nil, fmt.Errorf("%w: no floodlight accessory", ErrNotSupported)
+	}
+	props := reply.Info.Devices[0]
+	info := &LightInfo{On: jsonOnOff(props["realSwitch"])}
+	if n, ok := jsonInt(props["brightness"]); ok && n >= 1 && n <= lightFull {
+		percent := min(100, max(1, int(math.Round((float64(n)-16)/2.39))))
+		info.Brightness = &percent
+	}
+	return info, nil
+}
+
+// setAccessoryBrightness writes the floodlight accessory of a V3. Its scale
+// starts at 16.
+func (c *Client) setAccessoryBrightness(percent int) error {
+	if percent < 1 || percent > 100 {
+		return fmt.Errorf("wyze: brightness %d outside [1,100]", percent)
+	}
+	if _, err := c.GetLight(); err != nil {
+		return err
+	}
+	level := min(lightFull, int(float64(percent)*2.39+16))
+	return c.SendControl(KCmdSetAccessories,
+		fmt.Appendf(nil, `{"accessoriesInfo":{"AppSubPlugProtocolVersion":2,"deviceList":[{"brightness":%d}]}}`, level))
 }
 
 func parseLight(hl []byte) (*LightInfo, error) {
@@ -182,8 +232,12 @@ func jsonOnOff(v any) *bool {
 }
 
 // SetLight writes the values of info that are not nil to a camera with an
-// integrated light.
+// integrated light. The floodlight accessory of a V3 takes the brightness
+// only.
 func (c *Client) SetLight(info LightInfo) error {
+	if c.model == "WYZE_CAKP2JFUS" && info.Brightness != nil && info.On == nil && info.FlashWithSiren == nil {
+		return c.setAccessoryBrightness(*info.Brightness)
+	}
 	if !c.hasIntegratedLight() {
 		return fmt.Errorf("%w: light settings on %s", ErrNotSupported, c.model)
 	}

@@ -89,6 +89,11 @@ const (
 	KCmdGetWhiteLight = 10820
 	KCmdSetWhiteLight = 10822
 
+	// Accessory on the USB port of a V3. JSON payload, with the light or the
+	// garage door controller as the one entry of deviceList.
+	KCmdGetAccessories = 10720
+	KCmdSetAccessories = 10722
+
 	// RTSP switch
 	KCmdSetRtspSwitch = 10600 // [value:1]
 	KCmdGetRtspParam  = 10604

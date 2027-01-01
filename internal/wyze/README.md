@@ -134,7 +134,7 @@ Two-way audio (intercom) is supported automatically. When a consumer sends audio
 | Wyze Cam Outdoor v1         | WVOD1          | 4.17.4.450   | TUTK      | TransCode  | h264**     |       |
 | Wyze Cam Floodlight Pro     | LD_CFP         |              | WebRTC*** |            |            |       |
 | Wyze Cam Floodlight v2      | HL_CFL2        | 4.53.13.7771 | TUTK      |            | h264, aac  | No discovery reply on UDP 32761: use `sweep=true`. Light: K10790. Also WebRTC*** |
-| Wyze Cam Floodlight         | WYZE_CAKP2JFUS |              | TUTK      |            |            | A Cam v3 with a light accessory |
+| Wyze Cam Floodlight         | WYZE_CAKP2JFUS |              | TUTK      |            |            | A Cam v3 with a light accessory. Brightness: K10722, not tested |
 | Wyze Video Doorbell v2      | HL_DB2         | 4.51.3.4992  | TUTK      | TransCode  | h264, pcm  |       |
 | Wyze Video Doorbell v1      | WYZEDB3        | 4.25.1.333   | TUTK      | DTLS       | h264, pcml |       |
 | Wyze Video Doorbell Pro     | GW_BE1         | 1.0.77       | Gwell*    |            | h264, pcmu | Also WebRTC*** |

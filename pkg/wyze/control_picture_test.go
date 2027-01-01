@@ -122,6 +122,41 @@ func TestLight(t *testing.T) {
 			t.Errorf("%s: %s K%d %v, want %s K%d", tt.model, got, code, err, tt.want, tt.code)
 		}
 	}
+	// The floodlight accessory of a V3, which counts from 16.
+	const accessory = `{"accessoriesInfo":{"status":"1","type":"3","deviceList":[{"realSwitch":"2","brightness":"%d"}]}}`
+	if got, code, err := read("WYZE_CAKP2JFUS", fmt.Sprintf(accessory, 226)); err != nil || got != `{"on":false,"brightness":88}` || code != 10720 {
+		t.Errorf("accessory: %s K%d %v", got, code, err)
+	}
+	for _, reply := range []string{
+		`{"accessoriesInfo":{"status":"1","type":"4","deviceList":[{"realSwitch":"1","brightness":"9"}]}}`,
+		`{"accessoriesInfo":{"status":"3","type":"3","deviceList":[]}}`,
+		`{}`,
+	} {
+		rc := &replyConn{reply: tutk.HL(0, []byte(reply))}
+		percent := 50
+		err := (&Client{conn: rc, model: "WYZE_CAKP2JFUS"}).SetLight(LightInfo{Brightness: &percent})
+		if !errors.Is(err, ErrNotSupported) || len(rc.writes) != 1 {
+			t.Errorf("%s: %v after %d writes", reply, err, len(rc.writes))
+		}
+	}
+	for percent := 1; percent <= 100; percent++ {
+		rc := &replyConn{reply: tutk.HL(0, fmt.Appendf(nil, accessory, 100))}
+		if err := (&Client{conn: rc, model: "WYZE_CAKP2JFUS"}).SetLight(LightInfo{Brightness: &percent}); err != nil {
+			t.Fatal(err)
+		}
+		code, payload, _ := tutk.ParseHL(rc.writes[1])
+		var level int
+		if _, err := fmt.Sscanf(string(payload), `{"accessoriesInfo":{"AppSubPlugProtocolVersion":2,"deviceList":[{"brightness":%d}]}}`, &level); err != nil || code != KCmdSetAccessories {
+			t.Fatalf("K%d %s: %v", code, payload, err)
+		}
+		if got, _, err := read("WYZE_CAKP2JFUS", fmt.Sprintf(accessory, level)); err != nil || got != fmt.Sprintf(`{"on":false,"brightness":%d}`, percent) {
+			t.Errorf("set %d%%: wrote %d, read back %s %v", percent, level, got, err)
+		}
+	}
+	on := true
+	if err := (&Client{conn: &replyConn{}, model: "WYZE_CAKP2JFUS"}).SetLight(LightInfo{On: &on}); !errors.Is(err, ErrNotSupported) {
+		t.Errorf("V3 light switch: %v", err)
+	}
 	if _, _, err := read("HL_PAN3", `{}`); !errors.Is(err, ErrNotSupported) {
 		t.Errorf("HL_PAN3: %v", err)
 	}
