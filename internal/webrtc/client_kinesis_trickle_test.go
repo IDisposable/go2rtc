@@ -237,6 +237,23 @@ func TestKinesisTooManyEarlyCandidates(t *testing.T) {
 	}
 }
 
+// A signaling connection that closes with no answer must say so, not only EOF.
+func TestKinesisSignalingClosed(t *testing.T) {
+	rawURL, closeSignaling := kinesisSignaling(t, func(ws *websocket.Conn) {
+		_ = ws.SetReadDeadline(time.Now().Add(2 * time.Second))
+		_, _ = readOffer(ws)
+	})
+
+	select {
+	case res := <-startKinesisClient(t, rawURL, closeSignaling):
+		if res.err == nil || !strings.Contains(res.err.Error(), "did not answer") {
+			t.Fatalf("err = %v, want did not answer", res.err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("kinesisClient did not return")
+	}
+}
+
 // connectWithAnswerer runs kinesisClient against a pion answerer that answers
 // the offer with answer, and requires both ends to reach connected.
 func connectWithAnswerer(t *testing.T, answer func(ws *websocket.Conn, answerer *pion.PeerConnection, deadline time.Time) error) {

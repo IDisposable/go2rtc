@@ -272,7 +272,11 @@ func kinesisClient(
 	}()
 
 	if err = waitConnected(&connState, time.Now().Add(kinesisTimeout)); err != nil {
-		if errors.Is(err, errConnectTimeout) {
+		// The signaling server can close a silent connection before the timeout.
+		if errors.Is(err, io.EOF) {
+			err = fmt.Errorf("webrtc: kinesis: signaling closed: %w", err)
+		}
+		if errors.Is(err, errConnectTimeout) || errors.Is(err, io.EOF) {
 			if answered.Load() {
 				err = fmt.Errorf("%w: the camera answered, but no media path opened", err)
 			} else {
