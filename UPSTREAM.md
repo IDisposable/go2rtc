@@ -43,7 +43,7 @@ These PRs are open upstream. The first group adds or fixes Wyze models. The seco
 | [#2907](https://github.com/AlexxIT/go2rtc/pull/2907) | No RTSP media before PLAY | Releases the large buffer after PLAY |
 | [#2911](https://github.com/AlexxIT/go2rtc/pull/2911) | Stop the sources before go2rtc ends | Written again on top of `disconnect` and `stopLocked`. Waits 10 s, not 30 s. |
 | [#2917](https://github.com/AlexxIT/go2rtc/pull/2917) | Crash on parallel requests to `/api` | None |
-| [#2920](https://github.com/AlexxIT/go2rtc/pull/2920) | The Kinesis offer says that it trickles its candidates, so the camera answers sooner. A candidate that comes before the answer is not lost. | None. Not tested on a Wyze camera. |
+| [#2920](https://github.com/AlexxIT/go2rtc/pull/2920) | The Kinesis offer says that it trickles its candidates, so a camera can answer sooner. A candidate that comes before the answer is not lost. | None. Works on a Wyze Doorbell Pro, which answers in the same time without it. |
 | [#2925](https://github.com/AlexxIT/go2rtc/pull/2925) | Close the peer connection after a failed offer | None |
 | [#2927](https://github.com/AlexxIT/go2rtc/pull/2927) | RTSP, RTMP and Wyoming servers go on after an accept error | None |
 | [#2932](https://github.com/AlexxIT/go2rtc/pull/2932) | Continuous timestamps over a reconnect | None |
