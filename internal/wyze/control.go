@@ -47,6 +47,7 @@ type controller interface {
 	SetFPS(fps int) error
 	GetParams(ids []byte) (json.RawMessage, error)
 	GetVideoParam() (*wyze.VideoParam, error)
+	GetCard() (*wyze.Card, error)
 	pictureController
 }
 
@@ -81,6 +82,7 @@ var controlEndpoints = []controlSpec{
 	{"fps", "POST", handlePOSTFPS},
 	{"params", "GET", handleGETParams},
 	{"video_param", "GET", handleGETVideoParam},
+	{"card", "GET", handleGETCard},
 }
 
 func registerControlEndpoints() {
@@ -641,6 +643,21 @@ func handleGETVideoParam(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	api.ResponseJSON(w, vp)
+}
+
+// handleGETCard returns the microSD card as the camera reported it at the
+// login of the session: {"status":1,"capacity":121866,"free":4131}, in MiB.
+func handleGETCard(w http.ResponseWriter, r *http.Request) {
+	ctrl, ok := getPreamble(w, r)
+	if !ok {
+		return
+	}
+	card, err := ctrl.GetCard()
+	if err != nil {
+		http.Error(w, err.Error(), errorStatus(err))
+		return
+	}
+	api.ResponseJSON(w, card)
 }
 
 // handleGETPTZState reports the motor's current absolute position:

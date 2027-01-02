@@ -82,6 +82,7 @@ type Client struct {
 	audioSampleRate uint32
 	audioChannels   uint8
 	speakerRate     uint32 // sample rate the camera reports for its speaker, or 0
+	card            *Card  // the microSD card at the login, or nil
 
 	ctrlMu sync.Mutex
 
@@ -476,6 +477,7 @@ func (c *Client) doKAuth() error {
 	if authResp != nil {
 		c.hasAudio = c.hasAudio && advertisesAudio(authResp.CameraInfo)
 		c.speakerRate = reportedSpeakerRate(authResp.CameraInfo)
+		c.card = reportedCard(authResp.CameraInfo)
 	}
 
 	if c.verbose {

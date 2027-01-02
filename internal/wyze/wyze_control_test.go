@@ -38,6 +38,7 @@ type fakeProducer struct {
 	ir        *wyze.IRGroups
 	night     byte
 	picture   map[string]any
+	card      *wyze.Card
 	ctrlErr   error
 }
 
@@ -80,6 +81,13 @@ func (f *fakeProducer) SetCruisePoints(points []wyze.CruisePoint) error {
 }
 func (f *fakeProducer) GetVideoParam() (*wyze.VideoParam, error) {
 	return &wyze.VideoParam{Bitrate: 120, Res: 1, FPS: 20, HorFlip: 2, VerFlip: 2}, nil
+}
+
+func (f *fakeProducer) GetCard() (*wyze.Card, error) {
+	if f.card == nil {
+		return nil, wyze.ErrNotSupported
+	}
+	return f.card, nil
 }
 
 func seedStream(t *testing.T, name string, prod core.Producer) {
@@ -409,6 +417,28 @@ func TestHandleGETVideoParam(t *testing.T) {
 	}
 	if got.Bitrate != 120 || got.FPS != 20 {
 		t.Fatalf("video param = %+v, want bitrate 120 fps 20", got)
+	}
+}
+
+func TestHandleGETCard(t *testing.T) {
+	seedStream(t, "camcard", &fakeProducer{card: &wyze.Card{Status: 1, Capacity: 121866, Free: 4131}})
+	seedStream(t, "camnocard", &fakeProducer{})
+	for _, tt := range []struct {
+		src, body string
+		code      int
+	}{
+		{"camcard", `{"status":1,"capacity":121866,"free":4131}`, http.StatusOK},
+		{"camnocard", "", http.StatusNotImplemented},
+		{"gone", "", http.StatusNotFound},
+	} {
+		w := httptest.NewRecorder()
+		handleGETCard(w, httptest.NewRequest("GET", "/api/wyze/card?src="+tt.src, nil))
+		if w.Code != tt.code {
+			t.Fatalf("%s: status = %d, want %d", tt.src, w.Code, tt.code)
+		}
+		if got := strings.TrimSpace(w.Body.String()); tt.body != "" && got != tt.body {
+			t.Fatalf("%s: body = %s, want %s", tt.src, got, tt.body)
+		}
 	}
 }
 
