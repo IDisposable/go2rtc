@@ -2,18 +2,22 @@ package dtls
 
 import (
 	"encoding/binary"
-	"errors"
 	"sync"
 	"time"
 )
 
 const (
 	// Keep selective ACKs within one DTLS record and bound retained media.
-	mediaWindow  = 512
+	mediaWindow = 512
+	// On a weak link the camera can drop a packet from its send buffer and
+	// never send it again. Its frame is given up after this time.
 	mediaTimeout = 2 * time.Second
 )
 
-var errMediaGap = errors.New("tutk: media retransmission window exhausted")
+type pendingMedia struct {
+	data []byte
+	at   time.Time
+}
 
 // reliableMedia orders the shared audio/video packet counter before handing
 // fragments to FrameHandler. Retransmissions have new DTLS record numbers but
@@ -21,11 +25,10 @@ var errMediaGap = errors.New("tutk: media retransmission window exhausted")
 type reliableMedia struct {
 	mu                                      sync.Mutex
 	enabled                                 bool
-	pending                                 map[uint16][]byte
+	pending                                 map[uint16]pendingMedia
 	next, highest, ackBase, ioSeq, ackCount uint16
 	started                                 bool
 	plain                                   bool // media came without retransmission
-	gapSince                                time.Time
 	statsSeq, statsCount                    uint16
 }
 
@@ -33,7 +36,7 @@ func (r *reliableMedia) enable() {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.enabled = true
-	r.pending = make(map[uint16][]byte)
+	r.pending = make(map[uint16]pendingMedia)
 	r.highest, r.ackBase, r.ioSeq = 0xffff, 0xffff, 0xffff
 }
 
@@ -43,7 +46,7 @@ func (r *reliableMedia) isEnabled() bool {
 	return r.enabled
 }
 
-func (r *reliableMedia) handle(data []byte, now time.Time) (packets [][]byte, stats []byte, handled bool, err error) {
+func (r *reliableMedia) handle(data []byte, now time.Time) (packets [][]byte, stats []byte, handled bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if !r.enabled || len(data) < 8 {
@@ -96,11 +99,10 @@ func (r *reliableMedia) handle(data []byte, now time.Time) (packets [][]byte, st
 		return
 	} // already emitted retransmission
 	if uint16(seq-r.next) >= mediaWindow {
-		err = errMediaGap
-		return
+		packets = r.skip(packets, seq-mediaWindow+1)
 	}
 	if _, exists := r.pending[seq]; exists {
-		return
+		return r.skipOld(packets, now), stats, handled
 	}
 	packet := make([]byte, 8+len(inner))
 	copy(packet, data[:8])
@@ -110,40 +112,64 @@ func (r *reliableMedia) handle(data []byte, now time.Time) (packets [][]byte, st
 		packet[0]--
 		packet[8]--
 	}
-	r.pending[seq] = packet
+	r.pending[seq] = pendingMedia{packet, now}
 	if !r.started || int16(seq-r.highest) > 0 {
 		r.highest = seq
 		r.started = true
 	}
-	previous := r.next
+	return r.skipOld(r.ready(packets), now), stats, handled
+}
+
+// ready moves the pending packets up to the next gap to packets.
+func (r *reliableMedia) ready(packets [][]byte) [][]byte {
 	for {
-		packet, exists := r.pending[r.next]
+		p, exists := r.pending[r.next]
 		if !exists {
-			break
+			return packets
 		}
-		packets = append(packets, packet)
+		packets = append(packets, p.data)
 		delete(r.pending, r.next)
 		r.next++
 	}
-	if len(r.pending) == 0 {
-		r.gapSince = time.Time{}
-	} else if r.gapSince.IsZero() || previous != r.next {
-		r.gapSince = now
+}
+
+// skip gives up the missing packets before seq. FrameHandler drops their
+// frames.
+func (r *reliableMedia) skip(packets [][]byte, seq uint16) [][]byte {
+	for ; r.next != seq; r.next++ {
+		if p, exists := r.pending[r.next]; exists {
+			packets = append(packets, p.data)
+			delete(r.pending, r.next)
+		}
 	}
-	return
+	return packets
+}
+
+// skipOld gives up each gap whose next packet came mediaTimeout ago.
+func (r *reliableMedia) skipOld(packets [][]byte, now time.Time) [][]byte {
+	for len(r.pending) > 0 {
+		seq := r.next
+		p, exists := r.pending[seq]
+		for !exists {
+			seq++
+			p, exists = r.pending[seq]
+		}
+		if now.Sub(p.at) < mediaTimeout {
+			break
+		}
+		packets = r.ready(r.skip(packets, seq))
+	}
+	return packets
 }
 
 // ack lists missing packet counters as offsets from ackBase. Advancing the
 // base past an unresolved gap would let the sender discard the missing data.
-func (r *reliableMedia) ack(now time.Time) ([]byte, error) {
+func (r *reliableMedia) ack(now time.Time) []byte {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	// Firmware that ignores the resend flag needs the normal ACK.
 	if !r.enabled || (r.plain && !r.started) {
-		return nil, nil
-	}
-	if !r.gapSince.IsZero() && now.Sub(r.gapSince) >= mediaTimeout {
-		return nil, errMediaGap
+		return nil
 	}
 	var missing []uint16
 	if r.started {
@@ -167,7 +193,7 @@ func (r *reliableMedia) ack(now time.Time) ([]byte, error) {
 	}
 	r.ackCount++
 	r.ackBase = r.next - 1
-	return b, nil
+	return b
 }
 
 func (r *reliableMedia) statistics(data []byte) []byte {

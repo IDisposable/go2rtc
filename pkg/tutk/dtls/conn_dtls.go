@@ -803,11 +803,7 @@ func (c *DTLSConn) worker() {
 
 		data := buf[:n]
 
-		packets, stats, handled, err := c.reliable.handle(data, time.Now())
-		if err != nil {
-			c.fail(err)
-			return
-		}
+		packets, stats, handled := c.reliable.handle(data, time.Now())
 		if stats != nil {
 			if _, err = conn.Write(stats); err != nil {
 				c.fail(err)
@@ -1169,10 +1165,7 @@ func (c *DTLSConn) sendACK(conn *dtls.Conn) error {
 	c.ackMu.Lock()
 	defer c.ackMu.Unlock()
 
-	ack, err := c.reliable.ack(time.Now())
-	if err != nil {
-		return err
-	}
+	ack := c.reliable.ack(time.Now())
 	if ack == nil {
 		ack = c.msgACK()
 	} else {
@@ -1181,7 +1174,7 @@ func (c *DTLSConn) sendACK(conn *dtls.Conn) error {
 		c.avSeq++
 		c.stateMu.Unlock()
 	}
-	_, err = conn.Write(ack)
+	_, err := conn.Write(ack)
 	return err
 }
 
