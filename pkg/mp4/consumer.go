@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io"
 	"sync"
+	"sync/atomic"
 
 	"github.com/AlexxIT/go2rtc/pkg/aac"
 	"github.com/AlexxIT/go2rtc/pkg/core"
@@ -18,7 +19,7 @@ type Consumer struct {
 	wr    *core.WriteBuffer
 	muxer *Muxer
 	mu    sync.Mutex
-	start bool
+	start atomic.Bool
 
 	Rotate int `json:"-"`
 	ScaleX int `json:"-"`
@@ -83,11 +84,11 @@ func (c *Consumer) AddTrack(media *core.Media, dst *core.Codec, track *core.Rece
 	switch track.Codec.Name {
 	case core.CodecH264:
 		handler.Handler = func(packet *rtp.Packet) {
-			if !c.start {
+			if !c.start.Load() {
 				if !h264.IsKeyframe(packet.Payload) {
 					return
 				}
-				c.start = true
+				c.start.Store(true)
 			}
 
 			// important to use Mutex because right fragment order
@@ -107,11 +108,11 @@ func (c *Consumer) AddTrack(media *core.Media, dst *core.Codec, track *core.Rece
 
 	case core.CodecH265:
 		handler.Handler = func(packet *rtp.Packet) {
-			if !c.start {
+			if !c.start.Load() {
 				if !h265.IsKeyframe(packet.Payload) {
 					return
 				}
-				c.start = true
+				c.start.Store(true)
 			}
 
 			// important to use Mutex because right fragment order
@@ -131,7 +132,7 @@ func (c *Consumer) AddTrack(media *core.Media, dst *core.Codec, track *core.Rece
 
 	default:
 		handler.Handler = func(packet *rtp.Packet) {
-			if !c.start {
+			if !c.start.Load() {
 				return
 			}
 
@@ -203,7 +204,7 @@ func (c *Consumer) AddTrack(media *core.Media, dst *core.Codec, track *core.Rece
 
 func (c *Consumer) WriteTo(wr io.Writer) (int64, error) {
 	if len(c.Senders) == 1 && c.Senders[0].Codec.IsAudio() {
-		c.start = true
+		c.start.Store(true)
 	}
 
 	init, err := c.muxer.GetInit()

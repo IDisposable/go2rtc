@@ -30,7 +30,7 @@ const (
 const frameInfoSize = 40
 
 // FrameInfo - Wyze extended FRAMEINFO (40 bytes at end of packet)
-// Video: 40 bytes, Audio: 16 bytes (uses same struct, fields 16+ are zero)
+// Video: 40 bytes, Audio: 16 bytes (uses same struct, fields 16-35 are zero)
 //
 // Offset  Size  Field
 // 0-1     2     CodecID     - 0x4E=H264, 0x7B=H265, 0x90=AAC_WYZE
@@ -40,12 +40,12 @@ const frameInfoSize = 40
 // 5       1     FPS         - Framerate (e.g. 20)
 // 6       1     ResTier     - Video: 1=Low(360P), 4=High(HD/2K) | Audio: 0
 // 7       1     Bitrate     - Video: 30=360P, 100=HD, 200=2K | Audio: 1
-// 8-11    4     Timestamp   - Timestamp (increases ~50000/frame for 20fps video)
-// 12-15   4     SessionID   - Session marker (constant per stream)
+// 8-11    4     Timestamp   - Microseconds in the second of Seconds (wraps at 1000000)
+// 12-15   4     Seconds     - Unix time of the frame, UTC. In a replay, the time of the recording
 // 16-19   4     PayloadSize - Frame payload size in bytes
 // 20-23   4     FrameNo     - Global frame number
 // 24-35   12    DeviceID    - MAC address (ASCII) - video only
-// 36-39   4     Padding     - Always 0 - video only
+// 36-39   4     Token       - Start time of the replay the frame is from, 0 on live. Audio has it too
 type FrameInfo struct {
 	CodecID     byte   // 0 (only low byte used)
 	Flags       uint8  // 2
@@ -54,14 +54,20 @@ type FrameInfo struct {
 	FPS         uint8  // 5: Framerate
 	ResTier     uint8  // 6: Resolution tier (1=Low, 4=High)
 	Bitrate     uint8  // 7: Bitrate index (30=360P, 100=HD, 200=2K)
-	Timestamp   uint32 // 8-11: Timestamp
-	SessionID   uint32 // 12-15: Session marker (constant)
+	Timestamp   uint32 // 8-11: Microseconds
+	Seconds     uint32 // 12-15: Unix time
 	PayloadSize uint32 // 16-19: Payload size
 	FrameNo     uint32 // 20-23: Frame number
+	Token       uint32 // 36-39: Replay token
 }
 
 func (fi *FrameInfo) IsKeyframe() bool {
 	return fi.Flags == 0x01
+}
+
+// Time is the time of the frame in Unix microseconds.
+func (fi *FrameInfo) Time() int64 {
+	return int64(fi.Seconds)*1_000_000 + int64(fi.Timestamp)
 }
 
 func (fi *FrameInfo) SampleRate() uint32 {
@@ -106,9 +112,10 @@ func ParseFrameInfoSize(data []byte, fiSize int) *FrameInfo {
 		ResTier:     fi[6],
 		Bitrate:     fi[7],
 		Timestamp:   binary.LittleEndian.Uint32(fi[8:]),
-		SessionID:   binary.LittleEndian.Uint32(fi[12:]),
+		Seconds:     binary.LittleEndian.Uint32(fi[12:]),
 		PayloadSize: binary.LittleEndian.Uint32(fi[16:]),
 		FrameNo:     binary.LittleEndian.Uint32(fi[20:]),
+		Token:       binary.LittleEndian.Uint32(fi[36:]),
 	}
 }
 
@@ -121,6 +128,8 @@ type Packet struct {
 	FrameNo    uint32
 	SampleRate uint32
 	Channels   uint8
+	Time       int64  // Unix microseconds, from the clock of the camera
+	Token      uint32 // start time of the replay, 0 on live
 }
 
 type PacketHeader struct {
@@ -567,6 +576,8 @@ func (h *FrameHandler) handleVideo(channel byte, hdr *PacketHeader, payload []by
 		Timestamp:  rtpTS,
 		IsKeyframe: fi.IsKeyframe(),
 		FrameNo:    fi.FrameNo,
+		Time:       fi.Time(),
+		Token:      fi.Token,
 	}
 
 	if h.verbose {
@@ -580,8 +591,8 @@ func (h *FrameHandler) handleVideo(channel byte, hdr *PacketHeader, payload []by
 			fi.CodecID, fi.Flags, fi.CamIndex, fi.OnlineNum)
 		fmt.Fprintf(os.Stderr, "  [5]=%d [6]=%d [7]=%d [8-11]ts=%d\n",
 			fi.FPS, fi.ResTier, fi.Bitrate, fi.Timestamp)
-		fmt.Fprintf(os.Stderr, "  [12-15]=0x%x [16-19]payload=%d [20-23]frameNo=%d\n",
-			fi.SessionID, fi.PayloadSize, fi.FrameNo)
+		fmt.Fprintf(os.Stderr, "  [12-15]=%d [16-19]payload=%d [20-23]frameNo=%d\n",
+			fi.Seconds, fi.PayloadSize, fi.FrameNo)
 		fmt.Fprintf(os.Stderr, "  rtp_ts=%d accum_us=%d\n", rtpTS, accumUS)
 		fmt.Fprintf(os.Stderr, "  hex: %s\n", dumpHex(fi))
 	}
@@ -630,6 +641,8 @@ func (h *FrameHandler) handleAudio(payload []byte, fi *FrameInfo) {
 		SampleRate: sampleRate,
 		Channels:   channels,
 		FrameNo:    fi.FrameNo,
+		Time:       fi.Time(),
+		Token:      fi.Token,
 	}
 
 	if h.verbose {
@@ -641,8 +654,8 @@ func (h *FrameHandler) handleAudio(payload []byte, fi *FrameInfo) {
 			fi.FrameNo, fi.CodecID, len(payload))
 		fmt.Fprintf(os.Stderr, "  [0-1]codec=0x%02x [2]flags=0x%x(%dHz/%dbit/%dch)\n",
 			fi.CodecID, fi.Flags, sampleRate, bits, channels)
-		fmt.Fprintf(os.Stderr, "  [8-11]ts=%d [12-15]=0x%x rtp_ts=%d\n",
-			fi.Timestamp, fi.SessionID, rtpTS)
+		fmt.Fprintf(os.Stderr, "  [8-11]ts=%d [12-15]=%d rtp_ts=%d\n",
+			fi.Timestamp, fi.Seconds, rtpTS)
 		fmt.Fprintf(os.Stderr, "  hex: %s\n", dumpHex(fi))
 	}
 
@@ -699,10 +712,11 @@ func dumpHex(fi *FrameInfo) string {
 	b[6] = fi.ResTier
 	b[7] = fi.Bitrate
 	binary.LittleEndian.PutUint32(b[8:], fi.Timestamp)
-	binary.LittleEndian.PutUint32(b[12:], fi.SessionID)
+	binary.LittleEndian.PutUint32(b[12:], fi.Seconds)
 	binary.LittleEndian.PutUint32(b[16:], fi.PayloadSize)
 	binary.LittleEndian.PutUint32(b[20:], fi.FrameNo)
-	// Bytes 24-39 are DeviceID and Padding (not stored in struct)
+	binary.LittleEndian.PutUint32(b[36:], fi.Token)
+	// Bytes 24-35 are DeviceID (not stored in struct)
 
 	hexStr := hex.EncodeToString(b)
 	formatted := ""

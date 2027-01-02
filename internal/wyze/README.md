@@ -104,6 +104,15 @@ streams:
 
 Two-way audio (intercom) is supported automatically. When a consumer sends audio to the stream, it will be transmitted to the camera's speaker.
 
+### microSD Recordings
+
+The recordings on the microSD card of a camera on TUTK. `src` is a stream with a `wyze://` source, and all times are Unix seconds.
+
+- `GET /api/wyze/recordings?src=wyze_cam&start=1798862400`: the recorded minutes in the 12 hours from `start`, a full hour: `[{"start":1798863420,"end":1798863840}]`. The stream must be active; with `wake=control` go2rtc connects to the camera.
+- `GET /api/wyze/replay.mp4?src=wyze_cam&start=1798863600&end=1798863900`: the recordings as fragmented MP4. Without `end` the replay goes on to the end of the recordings. `filename` makes it a download.
+
+The camera sends a replay in real time, on a session of its own, so the live video continues. A camera that refuses a second replay gives 409; a V3 accepts two. Times without a recording are left out. Tested on a V3 (firmware 4.36.17.43 and 4.36.17.44).
+
 ## Camera Compatibility
 
 | Name                        | Model          | Firmware     | Protocol  | Encryption | Codecs     | Notes |
@@ -134,7 +143,7 @@ Two-way audio (intercom) is supported automatically. When a consumer sends audio
 | Wyze Cam Outdoor v1         | WVOD1          | 4.17.4.450   | TUTK      | TransCode  | h264**     |       |
 | Wyze Cam Floodlight Pro     | LD_CFP         |              | WebRTC*** |            |            |       |
 | Wyze Cam Floodlight v2      | HL_CFL2        | 4.53.13.7771 | TUTK      |            | h264, aac  | No discovery reply on UDP 32761: use `sweep=true`. Light: K10790. Also WebRTC*** |
-| Wyze Cam Floodlight         | WYZE_CAKP2JFUS |              | TUTK      |            |            | A Cam v3 with a light accessory. Brightness: K10722, not tested |
+| Wyze Cam Floodlight         | WYZE_CAKP2JFUS |              | TUTK      |            |            | A Cam v3 with a light accessory. Brightness: K10722 |
 | Wyze Video Doorbell v2      | HL_DB2         | 4.51.3.4992  | TUTK      | TransCode  | h264, pcm  |       |
 | Wyze Video Doorbell v1      | WYZEDB3        | 4.25.1.333   | TUTK      | DTLS       | h264, pcml |       |
 | Wyze Video Doorbell Pro     | GW_BE1         | 1.0.77       | Gwell*    |            | h264, pcmu | Also WebRTC*** |

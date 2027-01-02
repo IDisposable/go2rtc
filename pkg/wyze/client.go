@@ -81,8 +81,9 @@ type Client struct {
 	audioCodecID    byte
 	audioSampleRate uint32
 	audioChannels   uint8
-	speakerRate     uint32 // sample rate the camera reports for its speaker, or 0
-	card            *Card  // the microSD card at the login, or nil
+	speakerRate     uint32  // sample rate the camera reports for its speaker, or 0
+	card            *Card   // the microSD card at the login, or nil
+	replay          *replay // not nil while this session replays the card
 
 	ctrlMu sync.Mutex
 
@@ -304,6 +305,9 @@ func (c *Client) StopIntercom() error {
 }
 
 func (c *Client) ReadPacket() (*tutk.Packet, error) {
+	if c.replay != nil {
+		return c.readReplay()
+	}
 	return c.conn.AVRecvFrameData()
 }
 
@@ -351,6 +355,10 @@ func (c *Client) Close() error {
 	}
 
 	c.StopIntercom()
+	if c.replay != nil {
+		// The next replay can start at once only if this one is stopped.
+		_ = c.sendReplay(false, c.replay.token, time.Second)
+	}
 
 	if c.conn != nil {
 		c.conn.Close()

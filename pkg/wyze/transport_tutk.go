@@ -162,6 +162,8 @@ func (t *tutkTransport) AVRecvFrameData() (*tutk.Packet, error) {
 		Payload:    payload,
 		IsKeyframe: fi.IsKeyframe(),
 		FrameNo:    fi.FrameNo,
+		Time:       fi.Time(),
+		Token:      fi.Token,
 	}
 
 	if tutk.IsAudioCodec(fi.CodecID) {

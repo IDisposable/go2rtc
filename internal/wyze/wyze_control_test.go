@@ -39,6 +39,7 @@ type fakeProducer struct {
 	night     byte
 	picture   map[string]any
 	card      *wyze.Card
+	recorded  time.Time
 	ctrlErr   error
 }
 
@@ -88,6 +89,11 @@ func (f *fakeProducer) GetCard() (*wyze.Card, error) {
 		return nil, wyze.ErrNotSupported
 	}
 	return f.card, nil
+}
+
+func (f *fakeProducer) GetRecordings(start time.Time) ([]wyze.RecordedRange, error) {
+	f.recorded = start
+	return []wyze.RecordedRange{{Start: start.Unix() + 60, End: start.Unix() + 180}}, f.ctrlErr
 }
 
 func seedStream(t *testing.T, name string, prod core.Producer) {

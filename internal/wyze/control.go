@@ -48,6 +48,7 @@ type controller interface {
 	GetParams(ids []byte) (json.RawMessage, error)
 	GetVideoParam() (*wyze.VideoParam, error)
 	GetCard() (*wyze.Card, error)
+	GetRecordings(start time.Time) ([]wyze.RecordedRange, error)
 	pictureController
 }
 
@@ -83,9 +84,11 @@ var controlEndpoints = []controlSpec{
 	{"params", "GET", handleGETParams},
 	{"video_param", "GET", handleGETVideoParam},
 	{"card", "GET", handleGETCard},
+	{"recordings", "GET", handleGETRecordings},
 }
 
 func registerControlEndpoints() {
+	api.HandleFunc("api/wyze/replay.mp4", handleReplay)
 	for _, spec := range slices.Concat(controlEndpoints, pictureEndpoints) {
 		api.HandleFunc("api/wyze/"+spec.name, withWake(spec.method, spec.handler))
 	}

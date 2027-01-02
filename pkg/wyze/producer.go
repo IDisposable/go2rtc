@@ -212,7 +212,9 @@ const audioWaitTimeout = 2 * time.Second
 const keyframeTimeout = 12 * time.Second
 
 func probe(client *Client, quality byte) ([]*core.Media, error) {
-	client.SetResolution(quality)
+	if client.replay == nil {
+		client.SetResolution(quality)
+	}
 	start := time.Now()
 	deadline := start.Add(keyframeTimeout)
 	client.SetDeadline(start.Add(core.ProbeTimeout))
@@ -221,7 +223,7 @@ func probe(client *Client, quality byte) ([]*core.Media, error) {
 	packets := 0
 
 	skipSDUntil := time.Now().Add(staleSPSTimeout)
-	if quality == FrameSize360P {
+	if quality == FrameSize360P || client.replay != nil {
 		skipSDUntil = time.Time{}
 	}
 
